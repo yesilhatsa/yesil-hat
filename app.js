@@ -3,7 +3,8 @@
   "use strict";
 
   const DIESEL_KG_CO2_PER_L = 2.68;
-  const CAR_TON_CO2_PER_YEAR = 4.6; // ortalama bir otomobilin yıllık egzozu (EPA)
+  // Türkiye'de bir otomobil: yılda 13.859 km (TÜİK, 2024) x 7 L/100 km benzin (varsayım) x 2,35 kg CO2/L (EPA)
+  const CAR_TON_CO2_PER_YEAR = (13859 * 0.07 * 2.35) / 1000; // yaklaşık 2,3 ton
   // Yokuş: 5 tonluk aracı 1 m yükseltmek 0,0136 kWh ister; inişte bunun yarısı geri kazanılır (elektriklide
   // frenleme, dizelde yakıt kesme). Dizel motor verimi %35, 1 L motorin yaklaşık 10 kWh.
   const KWH_PER_M_CLIMB = (5000 * 9.81) / 3.6e6;
