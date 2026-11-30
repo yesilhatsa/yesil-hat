@@ -1,0 +1,412 @@
+/* Yeşil Hat - İstanbul minibüs ve dolmuş hatlarını elektrikliye geçiş önceliğine göre sıralar. */
+(function () {
+  "use strict";
+
+  const DIESEL_KG_CO2_PER_L = 2.68;
+  // Yokuş: 5 tonluk aracı 1 m yükseltmek 0,0136 kWh ister; inişte bunun yarısı geri kazanılır (elektriklide
+  // frenleme, dizelde yakıt kesme). Dizel motor verimi %35, 1 L motorin yaklaşık 10 kWh.
+  const KWH_PER_M_CLIMB = (5000 * 9.81) / 3.6e6;
+  const DOWNHILL_RECOVERY = 0.5;
+  const DIESEL_L_PER_M_CLIMB = KWH_PER_M_CLIMB / (0.35 * 9.96);
+
+  // Tahmini değerler: arayüzden değiştirilebilir.
+  const PARAMS = [
+    { key: "speed", label: "Ortalama hız (duraklar dahil)", unit: "km/sa", min: 10, max: 30, step: 1, def: 18 },
+    { key: "hours", label: "Günlük çalışma süresi", unit: "saat", min: 8, max: 20, step: 1, def: 14 },
+    { key: "diesel", label: "Dizel minibüs tüketimi (düz yolda)", unit: "L/100 km", min: 8, max: 22, step: 0.5, def: 12 },
+    { key: "kwh", label: "Elektrikli minibüs tüketimi (düz yolda)", unit: "kWh/km", min: 0.2, max: 0.8, step: 0.01, def: 0.42 },
+    { key: "hill", label: "Yokuş etkisi", unit: "%", min: 0, max: 100, step: 10, def: 100 },
+    { key: "grid", label: "Şebeke elektriğinin karbonu", unit: "kg CO₂/kWh", min: 0, max: 0.7, step: 0.02, def: 0.44 },
+    { key: "range", label: "Elektrikli minibüs menzili", unit: "km", min: 100, max: 400, step: 10, def: 210 },
+    { key: "power", label: "Son durak şarj gücü", unit: "kW", min: 20, max: 150, step: 10, def: 60 },
+    { key: "wait", label: "Son durakta bekleme", unit: "dk", min: 2, max: 30, step: 1, def: 10 },
+  ];
+  const COSTS = [
+    { key: "dieselPrice", label: "Motorin fiyatı", unit: "TL/L", min: 40, max: 150, step: 1, def: 90 },
+    { key: "elecPrice", label: "Elektrik fiyatı", unit: "TL/kWh", min: 2, max: 20, step: 0.5, def: 9 },
+    { key: "chargerCost", label: "Bir şarj noktası (kurulum dahil)", unit: "milyon TL", min: 0.5, max: 5, step: 0.1, def: 1.5 },
+    { key: "vehicleExtra", label: "Elektrikli aracın fiyat farkı", unit: "milyon TL", min: 0, max: 8, step: 0.25, def: 3 },
+  ];
+  const WEIGHTS = [
+    { key: "wCharge", label: "Şarj uyumu", def: 40 },
+    { key: "wShare", label: "Ortak son durak", def: 25 },
+    { key: "wCarbon", label: "Karbon etkisi", def: 35 },
+  ];
+
+  const state = { p: {}, lines: [], terminals: [], fleet: {}, ranked: [], selected: null, compare: null, topN: 20, filter: "all", query: "" };
+  [...PARAMS, ...COSTS, ...WEIGHTS].forEach((d) => (state.p[d.key] = d.def));
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n, d = 0) => n.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const trLower = (s) => s.toLocaleLowerCase("tr-TR");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const TYPE_LABEL = { minibus: "Minibüs", dolmus: "Dolmuş" };
+  const fmtTL = (n) => (n >= 1e9 ? fmt(n / 1e9, 1) + " milyar TL" : n >= 1e6 ? fmt(n / 1e6, 1) + " milyon TL" : fmt(n) + " TL");
+  const fmtYears = (y) => (isFinite(y) ? fmt(y, 1) + " yıl" : "geri ödemez");
+
+  // ---------- Hesap ----------
+  function compute() {
+    const p = state.p;
+    const dailyKm = p.speed * p.hours;
+    const battery = p.range * p.kwh; // kWh
+    const perStop = (p.power * p.wait) / 60; // son durakta alınan kWh
+
+    for (const type of ["minibus", "dolmus"]) {
+      const group = state.lines.filter((l) => l.type === type);
+      // Talep göstergesi: minibüste hat üzerindeki durak sayısı, dolmuşta hat uzunluğu.
+      const demand = (l) => (type === "minibus" ? Math.max(1, l.stops) : l.km);
+      const total = group.reduce((s, l) => s + demand(l), 0);
+      const fleet = state.fleet[type] || group.length;
+      for (const l of group) l.vehicles = Math.max(1, Math.round((fleet * demand(l)) / total));
+    }
+
+    let maxSaved = 0;
+    for (const l of state.lines) {
+      const annualKm = l.vehicles * dailyKm * 365;
+      const climb = ((l.climb || 0) * p.hill) / 100; // km başına tırmanış, m
+      l.kwhKm = p.kwh + climb * KWH_PER_M_CLIMB * (1 - DOWNHILL_RECOVERY);
+      l.dieselRate = p.diesel + climb * DIESEL_L_PER_M_CLIMB * (1 - DOWNHILL_RECOVERY) * 100; // L/100 km
+      l.dieselL = (annualKm * l.dieselRate) / 100;
+      l.kwhYear = annualKm * l.kwhKm;
+      l.saved = Math.max(0, (l.dieselL * DIESEL_KG_CO2_PER_L - l.kwhYear * p.grid) / 1000); // ton CO2 / yıl
+      maxSaved = Math.max(maxSaved, l.saved);
+
+      // Maliyet: aynı anda son durakta bekleyen araç kadar şarj noktası (her son durakta en az bir tane).
+      const tripMin = (l.km / p.speed) * 60;
+      l.plugs = Math.max(l.terminals.length, Math.ceil((l.vehicles * p.wait) / (tripMin + p.wait)));
+      l.invest = (l.plugs * p.chargerCost + l.vehicles * p.vehicleExtra) * 1e6;
+      l.fuelSaving = l.dieselL * p.dieselPrice - l.kwhYear * p.elecPrice; // TL / yıl
+      l.payback = l.fuelSaving > 0 ? l.invest / l.fuelSaving : Infinity;
+
+      const needTrip = l.km * l.kwhKm; // tek sefer kWh
+      const ratio = needTrip > 0 ? perStop / needTrip : 1;
+      const trips = dailyKm / l.km;
+      const deficit = trips * Math.max(0, needTrip - perStop); // gün içinde bataryadan eksilen kWh
+      l.tripsPerDay = trips;
+      l.chargeMode = ratio >= 1 ? "full" : deficit <= battery ? "day" : "midday";
+      l.sCharge = ratio >= 1 ? 100 : deficit <= battery ? 30 + 60 * ratio : 30 * (battery / deficit);
+      l.shared = Math.max(...l.terminals.map((t) => state.terminals[t].lines));
+      l.sShare = Math.min(100, (Math.log(l.shared) / Math.log(10)) * 100);
+    }
+    const wSum = p.wCharge + p.wShare + p.wCarbon || 1;
+    for (const l of state.lines) {
+      l.sCarbon = maxSaved ? Math.sqrt(l.saved / maxSaved) * 100 : 0;
+      l.score = (l.sCharge * p.wCharge + l.sShare * p.wShare + l.sCarbon * p.wCarbon) / wSum;
+    }
+    state.ranked = [...state.lines].sort((a, b) => b.score - a.score);
+    state.ranked.forEach((l, i) => (l.rank = i + 1));
+  }
+
+  // ---------- Harita ----------
+  let map, renderer, termLayer, variantLayer;
+  function initMap() {
+    renderer = L.canvas({ padding: 0.3, tolerance: 6 });
+    map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([41.03, 29.02], window.innerWidth < 860 ? 9 : 10);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Hatlar: İBB Açık Veri',
+    }).addTo(map);
+    termLayer = L.layerGroup().addTo(map);
+    variantLayer = L.layerGroup().addTo(map);
+    for (const l of state.lines) {
+      const main = l.variants.find((v) => v.main) || l.variants[0];
+      l.layer = L.polyline(main.paths, { renderer, weight: 2, color: "#5f7d6c", opacity: 0.5 }).addTo(map);
+      l.layer.bindTooltip(() => `<b>${esc(l.no)}</b> ${esc(l.name)}<br>Sıra ${l.rank} · Puan ${fmt(l.score)}`, { sticky: true });
+      l.layer.on("click", () => select(l.id, false));
+    }
+  }
+
+  function paintMap() {
+    const chosen = new Set(state.ranked.slice(0, state.topN).map((l) => l.id));
+    const terms = new Set();
+    for (const l of state.lines) {
+      const on = chosen.has(l.id);
+      const sel = state.selected === l.id;
+      const cmp = state.compare === l.id && !sel;
+      l.layer.setStyle({ color: sel ? "#e08a00" : cmp ? "#1d6fd6" : on ? "#0b8a43" : "#5f7d6c", weight: sel || cmp ? 5 : on ? 3.2 : 1.6, opacity: sel || cmp ? 1 : on ? 0.95 : 0.5 });
+      if (on || sel || cmp) l.layer.bringToFront();
+      if (on) l.terminals.forEach((t) => terms.add(t));
+    }
+    termLayer.clearLayers();
+    for (const t of terms) {
+      const tm = state.terminals[t];
+      L.circleMarker([tm.lat, tm.lon], { radius: 5, color: "#fff", weight: 2, fillColor: "#e08a00", fillOpacity: 1 })
+        .bindTooltip(`Son durak · ${tm.lines} hat kullanıyor`)
+        .addTo(termLayer);
+    }
+    return terms.size;
+  }
+
+  // ---------- Arayüz ----------
+  function renderKpis() {
+    const lines = state.lines;
+    const vehicles = lines.reduce((s, l) => s + l.vehicles, 0);
+    const saved = lines.reduce((s, l) => s + l.saved, 0);
+    const km = lines.reduce((s, l) => s + l.km, 0);
+    $("kpis").innerHTML = [
+      [fmt(lines.length), "hat"],
+      [fmt(km), "km güzergâh"],
+      [fmt(vehicles), "ruhsatlı araç"],
+      [fmt(saved / 1000, 1) + " bin ton", "CO₂/yıl, hepsi elektrikli olursa"],
+    ].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
+  }
+
+  function renderScenario(chargers) {
+    const top = state.ranked.slice(0, state.topN);
+    const sum = (f) => top.reduce((s, l) => s + f(l), 0);
+    $("topNLabel").textContent = state.topN;
+    $("scenarioOut").innerHTML = [
+      [fmt(sum((l) => l.saved)) + " ton", "CO₂ önlenir (yılda)"],
+      [fmt(sum((l) => l.dieselL) / 1e6, 1) + " milyon L", "dizel yakılmaz (yılda)"],
+      [fmt(sum((l) => l.vehicles)), "araç elektrikli olur"],
+      [fmt(chargers), "son durağa şarj istasyonu"],
+      [fmtTL(sum((l) => l.invest)), "tahmini yatırım"],
+      [fmtYears(sum((l) => l.fuelSaving) > 0 ? sum((l) => l.invest) / sum((l) => l.fuelSaving) : Infinity), "yakıt tasarrufuyla geri ödeme"],
+    ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  }
+
+  function renderList() {
+    const q = trLower(state.query.trim());
+    const rows = state.ranked.filter((l) => (state.filter === "all" || l.type === state.filter) && (!q || trLower(l.name + " " + l.no).includes(q)));
+    $("list").innerHTML = rows.map((l) => `<li data-id="${esc(l.id)}" class="${l.id === state.selected ? "active" : ""}" tabindex="0">
+        <span class="rank">${l.rank}</span>
+        <span class="nm"><span class="${l.rank <= state.topN ? "in" : ""}">${esc(l.no)} · ${esc(l.name)}</span><small>${TYPE_LABEL[l.type]} · ${fmt(l.km, 1)} km · ~${fmt(l.vehicles)} araç</small></span>
+        <span class="score">${fmt(l.score)}</span></li>`).join("") || '<li style="grid-template-columns:1fr;cursor:default">Sonuç yok.</li>';
+  }
+
+  const VERDICT = {
+    full: "Araç son durakta beklerken aldığı şarjla bir sonraki seferi çıkarabiliyor: gün boyu depoya dönmeden çalışır.",
+    day: "Son durak şarjı tek başına yetmiyor, ama batarya günü tamamlıyor: gece depoda şarj yeterli.",
+    midday: "Hat uzun: gün ortasında ek şarj molası ya da daha büyük batarya gerekir.",
+  };
+
+  function renderDetail() {
+    const box = $("detail");
+    const l = state.lines.find((x) => x.id === state.selected);
+    if (!l) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<button class="close" type="button" aria-label="Kapat">×</button>
+      <h2>${esc(l.no)} · ${esc(l.name)}</h2>
+      <p class="sub">${TYPE_LABEL[l.type]} · Öncelik sırası ${l.rank} / ${state.lines.length} · Puan ${fmt(l.score)}</p>
+      <div class="facts">
+        <div><span>Hat uzunluğu</span><b>${fmt(l.km, 1)} km</b></div>
+        <div><span>Tahmini araç</span><b>${fmt(l.vehicles)}</b></div>
+        <div><span>Araç başına günlük sefer</span><b>${fmt(l.tripsPerDay)}</b></div>
+        <div><span>Bir seferin enerjisi</span><b>${fmt(l.km * l.kwhKm, 1)} kWh</b></div>
+        <div><span>Yılda yakılan dizel</span><b>${fmt(l.dieselL)} L</b></div>
+        <div><span>Yılda önlenecek CO₂</span><b>${fmt(l.saved)} ton</b></div>
+        <div><span>Hat üzerindeki durak</span><b>${fmt(l.stops)}</b></div>
+        <div><span>Son durağı paylaşan hat</span><b>${l.shared}</b></div>
+        <div><span>Km başına tırmanış</span><b>${fmt(l.climb || 0, 1)} m</b></div>
+        <div><span>Gereken şarj noktası</span><b>${fmt(l.plugs)}</b></div>
+        <div><span>Tahmini yatırım</span><b>${fmtTL(l.invest)}</b></div>
+        <div><span>Yıllık yakıt tasarrufu</span><b>${fmtTL(Math.max(0, l.fuelSaving))}</b></div>
+      </div>
+      <p class="payback">Yakıt tasarrufuyla geri ödeme: <b>${fmtYears(l.payback)}</b></p>
+      <div class="bars">
+        <div class="bar"><span>Şarj uyumu</span><i style="--v:${l.sCharge}%"></i><b>${fmt(l.sCharge)}</b></div>
+        <div class="bar"><span>Ortak son durak</span><i style="--v:${l.sShare}%"></i><b>${fmt(l.sShare)}</b></div>
+        <div class="bar"><span>Karbon etkisi</span><i style="--v:${l.sCarbon}%"></i><b>${fmt(l.sCarbon)}</b></div>
+      </div>
+      <p class="verdict">${VERDICT[l.chargeMode]}</p>
+      <div class="actions">
+        <button type="button" id="btnCompare">${state.compare === l.id ? "Karşılaştırmadan çıkar" : "Karşılaştırmaya sabitle"}</button>
+        <button type="button" id="btnCard">Hat kartını indir</button>
+      </div>`;
+    box.querySelector(".close").onclick = () => select(null);
+    $("btnCompare").onclick = () => { state.compare = state.compare === l.id ? null : l.id; paintMap(); renderDetail(); renderCompare(); };
+    $("btnCard").onclick = () => shareCard(l);
+  }
+
+  function renderCompare() {
+    const box = $("compare");
+    const a = state.lines.find((x) => x.id === state.compare);
+    const b = state.lines.find((x) => x.id === state.selected);
+    if (!a) { box.hidden = true; return; }
+    box.hidden = false;
+    const head = `<button class="close" type="button" aria-label="Karşılaştırmayı kapat">×</button><h2>Karşılaştırma</h2>`;
+    if (!b || b.id === a.id) {
+      box.innerHTML = `${head}<p class="note"><b>${esc(a.no)}</b> sabitlendi. Karşılaştırmak için listeden ya da haritadan ikinci bir hat seç.</p>`;
+    } else {
+      // [etiket, değer, biçim, büyük olan mı iyi (null: iyi-kötü yok)]
+      const rows = [
+        ["Öncelik sırası", (l) => l.rank, (v) => fmt(v), false],
+        ["Puan", (l) => l.score, (v) => fmt(v), true],
+        ["Şarj uyumu", (l) => l.sCharge, (v) => fmt(v), true],
+        ["Ortak son durak", (l) => l.sShare, (v) => fmt(v), true],
+        ["Karbon etkisi", (l) => l.sCarbon, (v) => fmt(v), true],
+        ["Hat uzunluğu", (l) => l.km, (v) => fmt(v, 1) + " km", null],
+        ["Km başına tırmanış", (l) => l.climb || 0, (v) => fmt(v, 1) + " m", false],
+        ["Tahmini araç", (l) => l.vehicles, (v) => fmt(v), null],
+        ["Önlenecek CO₂ (yıl)", (l) => l.saved, (v) => fmt(v) + " ton", true],
+        ["Tahmini yatırım", (l) => l.invest, (v) => fmtTL(v), false],
+        ["Geri ödeme", (l) => l.payback, (v) => fmtYears(v), false],
+      ];
+      box.innerHTML = `${head}<table class="cmp"><thead><tr><th></th><th class="ca">${esc(a.no)}</th><th class="cb">${esc(b.no)}</th></tr></thead><tbody>${rows.map(([label, get, show, hi]) => {
+        const va = get(a), vb = get(b);
+        const wa = hi !== null && va !== vb && (hi ? va > vb : va < vb), wb = hi !== null && va !== vb && !wa;
+        return `<tr><td>${label}</td><td class="${wa ? "win" : ""}">${show(va)}</td><td class="${wb ? "win" : ""}">${show(vb)}</td></tr>`;
+      }).join("")}</tbody></table>
+      <p class="note">${esc(a.no)}: ${esc(a.name)}<br>${esc(b.no)}: ${esc(b.name)}<br>Yeşil yazılan değer o satırda daha iyi olandır.</p>`;
+    }
+    box.querySelector(".close").onclick = () => { state.compare = null; paintMap(); renderDetail(); renderCompare(); };
+  }
+
+  // Paylaşılabilir hat kartı: 1080x1350 PNG. Harita karosu kullanmaz, güzergâh çizgisi veriden çizilir.
+  function drawCard(l) {
+    const W = 1080, H = 1350, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const font = (px, w = 400) => (g.font = `${w} ${px}px system-ui, "Segoe UI", Roboto, sans-serif`);
+    g.fillStyle = "#f5f8f6"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0b8a43"; g.fillRect(0, 0, W, 150);
+    g.fillStyle = "#fff"; font(54, 700); g.fillText("Yeşil Hat", 70, 82);
+    font(28); g.fillText("Hangi hat önce elektriklensin?", 70, 124);
+
+    g.fillStyle = "#17231c"; font(92, 800); g.fillText(l.no, 70, 290);
+    font(36, 600); g.fillStyle = "#5d6b63";
+    const rowsOut = []; let cur = "";
+    for (const w of l.name.split(" ")) {
+      if (cur && g.measureText(cur + " " + w).width > W - 140) { rowsOut.push(cur); cur = w; } else cur = cur ? cur + " " + w : w;
+    }
+    rowsOut.push(cur);
+    rowsOut.slice(0, 2).forEach((t, i) => g.fillText(i === 1 && rowsOut.length > 2 ? t + "…" : t, 70, 350 + i * 46));
+
+    const box = { x: 70, y: 430, w: W - 140, h: 420 };
+    g.fillStyle = "#fff"; g.strokeStyle = "#dfe6e1"; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(box.x, box.y, box.w, box.h, 28); g.fill(); g.stroke();
+    const main = l.variants.find((v) => v.main) || l.variants[0];
+    const pts = main.paths.flat();
+    const lat0 = pts.reduce((s, q) => s + q[0], 0) / pts.length, kx = Math.cos((lat0 * Math.PI) / 180);
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const q of pts) { const x = q[1] * kx; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, q[0]); maxY = Math.max(maxY, q[0]); }
+    const pad = 50, sc = Math.min((box.w - 2 * pad) / (maxX - minX || 1e-6), (box.h - 2 * pad) / (maxY - minY || 1e-6));
+    const ox = box.x + (box.w - (maxX - minX) * sc) / 2, oy = box.y + (box.h - (maxY - minY) * sc) / 2;
+    const P = (q) => [ox + (q[1] * kx - minX) * sc, oy + (maxY - q[0]) * sc];
+    g.strokeStyle = "#0b8a43"; g.lineWidth = 9; g.lineJoin = g.lineCap = "round";
+    for (const seg of main.paths) { g.beginPath(); seg.forEach((q, i) => { const [x, y] = P(q); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); }
+    for (const seg of main.paths) for (const q of [seg[0], seg[seg.length - 1]]) {
+      const [x, y] = P(q);
+      g.beginPath(); g.arc(x, y, 15, 0, 2 * Math.PI); g.fillStyle = "#e08a00"; g.fill(); g.lineWidth = 5; g.strokeStyle = "#fff"; g.stroke();
+    }
+
+    g.fillStyle = "#06592b"; font(150, 800); g.fillText(l.rank + ".", 70, 1030);
+    const rw = g.measureText(l.rank + ".").width;
+    g.fillStyle = "#17231c"; font(40, 600); g.fillText("sırada", 70 + rw + 24, 975);
+    g.fillStyle = "#5d6b63"; font(30); g.fillText(`${state.lines.length} hat içinde elektrikliye geçiş önceliği`, 70 + rw + 24, 1022);
+
+    [[fmt(l.score) + " / 100", "puan"], [fmt(l.saved) + " ton", "CO₂ önlenir (yılda)"], [fmtYears(l.payback), "geri ödeme"]].forEach(([b, s], i) => {
+      const x = 70 + i * 320;
+      g.fillStyle = "#e6f4ec"; g.beginPath(); g.roundRect(x, 1090, 300, 130, 22); g.fill();
+      g.fillStyle = "#06592b"; font(42, 700); g.fillText(b, x + 22, 1150);
+      g.fillStyle = "#5d6b63"; font(24); g.fillText(s, x + 22, 1192);
+    });
+    g.fillStyle = "#5d6b63"; font(24);
+    const local = !location.hostname || location.hostname === "localhost" || location.hostname.startsWith("127.");
+    g.fillText("Tahmini değerlerdir · Veri: İBB Açık Veri" + (local ? "" : " · " + location.host), 70, 1290);
+    return c;
+  }
+
+  function shareCard(l) {
+    drawCard(l).toBlob((blob) => {
+      const name = `yesil-hat-${l.no}.png`;
+      const file = new File([blob], name, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && window.matchMedia("(max-width: 860px)").matches) {
+        navigator.share({ files: [file], title: "Yeşil Hat", text: `${l.no} hattı ${state.lines.length} hat içinde ${l.rank}. sırada.` }).catch(() => {});
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, "image/png");
+  }
+
+  function select(id, pan = true, animate = true) {
+    state.selected = state.selected === id ? null : id;
+    variantLayer.clearLayers();
+    const l = state.lines.find((x) => x.id === state.selected);
+    if (l) {
+      l.variants.filter((v) => !v.main).forEach((v) => L.polyline(v.paths, { renderer, weight: 2, color: "#e08a00", opacity: 0.45, dashArray: "4 5", interactive: false }).addTo(variantLayer));
+      if (pan) {
+        const other = state.lines.find((x) => x.id === state.compare && x.id !== l.id);
+        const bounds = l.layer.getBounds();
+        if (other) bounds.extend(other.layer.getBounds()); // karşılaştırılan hat da görünsün
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate });
+      }
+    }
+    paintMap();
+    renderDetail();
+    renderCompare();
+    renderList();
+    if (l && animate && window.matchMedia("(max-width: 860px)").matches) $("detail").scrollIntoView({ behavior: animate ? "smooth" : "auto", block: "start" });
+  }
+
+  function refresh() {
+    compute();
+    renderKpis();
+    renderScenario(paintMap());
+    renderList();
+    renderDetail();
+    renderCompare();
+  }
+
+  function buildControls() {
+    const make = (d, isWeight) => {
+      const min = isWeight ? 0 : d.min, max = isWeight ? 100 : d.max, step = isWeight ? 5 : d.step;
+      const digits = String(step).includes(".") ? String(step).split(".")[1].length : 0;
+      const show = (v) => fmt(v, digits) + (isWeight ? "" : " " + d.unit);
+      return `<div class="param"><label for="p_${d.key}"><span>${d.label}</span><output id="o_${d.key}">${show(state.p[d.key])}</output></label>
+        <input type="range" id="p_${d.key}" data-key="${d.key}" data-digits="${digits}" data-unit="${isWeight ? "" : d.unit}" min="${min}" max="${max}" step="${step}" value="${state.p[d.key]}"></div>`;
+    };
+    $("params").innerHTML = PARAMS.map((d) => make(d, false)).join("");
+    $("costs").innerHTML = COSTS.map((d) => make(d, false)).join("");
+    $("weights").innerHTML = WEIGHTS.map((d) => make(d, true)).join("");
+    document.querySelectorAll(".param input").forEach((el) => el.addEventListener("input", () => {
+      state.p[el.dataset.key] = Number(el.value);
+      $("o_" + el.dataset.key).textContent = fmt(Number(el.value), Number(el.dataset.digits)) + (el.dataset.unit ? " " + el.dataset.unit : "");
+      refresh();
+    }));
+    $("reset").onclick = () => { [...PARAMS, ...COSTS, ...WEIGHTS].forEach((d) => (state.p[d.key] = d.def)); buildControls(); refresh(); };
+  }
+
+  function bind() {
+    $("topN").max = state.lines.length;
+    $("topN").addEventListener("input", (e) => { state.topN = Number(e.target.value); renderScenario(paintMap()); renderList(); });
+    $("typeFilter").addEventListener("change", (e) => { state.filter = e.target.value; renderList(); });
+    $("search").addEventListener("input", (e) => { state.query = e.target.value; renderList(); });
+    const pick = (e) => { const li = e.target.closest("li[data-id]"); if (li) select(li.dataset.id); };
+    $("list").addEventListener("click", pick);
+    $("list").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } });
+  }
+
+  fetch("data/routes.json")
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((data) => {
+      state.lines = data.lines;
+      // Kaynak veride bazı tireler "?" olarak bozulmuş.
+      state.lines.forEach((l) => (l.name = l.name.replace(/\s*\?\s*/g, " - ").replace(/\s+/g, " ").trim()));
+      state.terminals = data.terminals;
+      state.fleet = { minibus: (data.fleet["Minibüs"] || {}).count, dolmus: (data.fleet["Taksi Dolmuş"] || {}).count };
+      state.fleetYear = (data.fleet["Minibüs"] || {}).year;
+      compute();
+      initMap();
+      buildControls();
+      bind();
+      refresh();
+      // Paylaşılabilir bağlantı: ?hat=C50 bir hattı açar, ?n=30 senaryodaki hat sayısını ayarlar.
+      const qs = new URLSearchParams(location.search);
+      const n = Number(qs.get("n"));
+      if (n >= 1 && n <= state.lines.length) { state.topN = n; $("topN").value = n; renderScenario(paintMap()); renderList(); }
+      const hat = qs.get("hat");
+      const found = hat && state.lines.find((l) => l.no === hat || l.id === hat);
+      const kiyas = qs.get("kiyas"); // ?hat=C50&kiyas=A31 iki hattı karşılaştırır
+      const pinned = kiyas && state.lines.find((l) => l.no === kiyas || l.id === kiyas);
+      if (pinned) state.compare = pinned.id;
+      if (found) select(found.id, true, false);
+      else if (pinned) { paintMap(); renderCompare(); }
+      else if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+      window.__yesilHatCard = drawCard; // test için
+      window.__yesilHat = state; // test için
+    })
+    .catch((err) => { $("list").innerHTML = `<li style="grid-template-columns:1fr">Veri yüklenemedi (${esc(err.message)}).</li>`; });
+})();
