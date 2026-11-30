@@ -3,6 +3,7 @@
   "use strict";
 
   const DIESEL_KG_CO2_PER_L = 2.68;
+  const CAR_TON_CO2_PER_YEAR = 4.6; // ortalama bir otomobilin yıllık egzozu (EPA)
   // Yokuş: 5 tonluk aracı 1 m yükseltmek 0,0136 kWh ister; inişte bunun yarısı geri kazanılır (elektriklide
   // frenleme, dizelde yakıt kesme). Dizel motor verimi %35, 1 L motorin yaklaşık 10 kWh.
   const KWH_PER_M_CLIMB = (5000 * 9.81) / 3.6e6;
@@ -33,7 +34,7 @@
     { key: "wCarbon", label: "Karbon etkisi", def: 35 },
   ];
 
-  const state = { p: {}, lines: [], terminals: [], fleet: {}, ranked: [], selected: null, compare: null, topN: 20, filter: "all", query: "" };
+  const state = { p: {}, lines: [], terminals: [], fleet: {}, ranked: [], selected: null, compare: null, topN: 20, filter: "all", ilce: "all", query: "" };
   [...PARAMS, ...COSTS, ...WEIGHTS].forEach((d) => (state.p[d.key] = d.def));
 
   const $ = (id) => document.getElementById(id);
@@ -97,8 +98,37 @@
     state.ranked.forEach((l, i) => (l.rank = i + 1));
   }
 
+  // ---------- Hava kalitesi (İBB ölçüm istasyonları, yıllık NO2 ortalaması) ----------
+  const NO2_STEPS = [[25, "#c9b6e4"], [40, "#9a6fd0"], [55, "#6d3bb0"], [Infinity, "#3f1273"]];
+  const no2Color = (v) => NO2_STEPS.find(([max]) => v < max)[1];
+  const NEAR_KM = 2;
+  function distKm(a, b, c, d) {
+    const r = Math.PI / 180, x = (d - b) * r * Math.cos(((a + c) / 2) * r), y = (c - a) * r;
+    return Math.sqrt(x * x + y * y) * 6371;
+  }
+  function attachAir(air) {
+    state.air = air.stations.filter((s) => s.no2 != null && s.name.trim() !== "Mobil");
+    state.airPeriod = air.period;
+    for (const l of state.lines) {
+      const main = l.variants.find((v) => v.main) || l.variants[0];
+      let best = null;
+      for (const st of state.air) for (const seg of main.paths) for (const pt of seg) {
+        const d = distKm(pt[0], pt[1], st.lat, st.lon);
+        if (d <= NEAR_KM && (!best || d < best.km)) best = { name: st.name.trim(), no2: st.no2, km: d };
+      }
+      l.air = best;
+    }
+    airLayer = L.layerGroup();
+    for (const st of state.air) {
+      L.circleMarker([st.lat, st.lon], { radius: 9, color: "#fff", weight: 2, fillColor: no2Color(st.no2), fillOpacity: 0.95 })
+        .bindTooltip(`<b>${esc(st.name.trim())}</b> hava ölçüm istasyonu<br>NO₂: ${fmt(st.no2, 1)} µg/m³${st.pm10 != null ? " · PM10: " + fmt(st.pm10, 1) + " µg/m³" : ""}<br>Yıllık ortalama (${esc(air.period)})`)
+        .addTo(airLayer);
+    }
+    $("airToggle").disabled = false;
+  }
+
   // ---------- Harita ----------
-  let map, renderer, termLayer, variantLayer;
+  let map, renderer, termLayer, variantLayer, airLayer;
   function initMap() {
     renderer = L.canvas({ padding: 0.3, tolerance: 6 });
     map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([41.03, 29.02], window.innerWidth < 860 ? 9 : 10);
@@ -163,11 +193,12 @@
       [fmtTL(sum((l) => l.invest)), "tahmini yatırım"],
       [fmtYears(sum((l) => l.fuelSaving) > 0 ? sum((l) => l.invest) / sum((l) => l.fuelSaving) : Infinity), "yakıt tasarrufuyla geri ödeme"],
     ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+    $("scenarioNote").textContent = `Bu, yaklaşık ${fmt(sum((l) => l.saved) / CAR_TON_CO2_PER_YEAR)} otomobilin bir yıllık egzozuna denk.`;
   }
 
   function renderList() {
     const q = trLower(state.query.trim());
-    const rows = state.ranked.filter((l) => (state.filter === "all" || l.type === state.filter) && (!q || trLower(l.name + " " + l.no).includes(q)));
+    const rows = state.ranked.filter((l) => (state.filter === "all" || l.type === state.filter) && (state.ilce === "all" || l.ilce.includes(state.ilce)) && (!q || trLower(l.name + " " + l.no).includes(q)));
     $("list").innerHTML = rows.map((l) => `<li data-id="${esc(l.id)}" class="${l.id === state.selected ? "active" : ""}" tabindex="0">
         <span class="rank">${l.rank}</span>
         <span class="nm"><span class="${l.rank <= state.topN ? "in" : ""}">${esc(l.no)} · ${esc(l.name)}</span><small>${TYPE_LABEL[l.type]} · ${fmt(l.km, 1)} km · ~${fmt(l.vehicles)} araç</small></span>
@@ -187,7 +218,7 @@
     box.hidden = false;
     box.innerHTML = `<button class="close" type="button" aria-label="Kapat">×</button>
       <h2>${esc(l.no)} · ${esc(l.name)}</h2>
-      <p class="sub">${TYPE_LABEL[l.type]} · Öncelik sırası ${l.rank} / ${state.lines.length} · Puan ${fmt(l.score)}</p>
+      <p class="sub">${TYPE_LABEL[l.type]} · Öncelik sırası ${l.rank} / ${state.lines.length} · Puan ${fmt(l.score)}${l.ilce.length ? "<br>Geçtiği ilçeler: " + esc(l.ilce.join(", ")) : ""}</p>
       <div class="facts">
         <div><span>Hat uzunluğu</span><b>${fmt(l.km, 1)} km</b></div>
         <div><span>Tahmini araç</span><b>${fmt(l.vehicles)}</b></div>
@@ -198,11 +229,13 @@
         <div><span>Hat üzerindeki durak</span><b>${fmt(l.stops)}</b></div>
         <div><span>Son durağı paylaşan hat</span><b>${l.shared}</b></div>
         <div><span>Km başına tırmanış</span><b>${fmt(l.climb || 0, 1)} m</b></div>
+        <div><span>Yakındaki NO₂ ölçümü</span><b>${l.air ? fmt(l.air.no2, 1) + " µg/m³" : "istasyon yok"}</b></div>
         <div><span>Gereken şarj noktası</span><b>${fmt(l.plugs)}</b></div>
         <div><span>Tahmini yatırım</span><b>${fmtTL(l.invest)}</b></div>
         <div><span>Yıllık yakıt tasarrufu</span><b>${fmtTL(Math.max(0, l.fuelSaving))}</b></div>
       </div>
       <p class="payback">Yakıt tasarrufuyla geri ödeme: <b>${fmtYears(l.payback)}</b></p>
+      ${l.air ? `<p class="airnote">Güzergâha ${fmt(l.air.km, 1)} km uzaklıktaki ${esc(l.air.name)} istasyonunda yıllık NO₂ ortalaması ${fmt(l.air.no2, 1)} µg/m³${l.air.no2 > 40 ? "; bu, AB'nin 40 µg/m³ yıllık sınırının üstünde" : ""}. NO₂'nin başlıca kaynağı trafik egzozudur.</p>` : ""}
       <div class="bars">
         <div class="bar"><span>Şarj uyumu</span><i style="--v:${l.sCharge}%"></i><b>${fmt(l.sCharge)}</b></div>
         <div class="bar"><span>Ortak son durak</span><i style="--v:${l.sShare}%"></i><b>${fmt(l.sShare)}</b></div>
@@ -216,6 +249,41 @@
     box.querySelector(".close").onclick = () => select(null);
     $("btnCompare").onclick = () => { state.compare = state.compare === l.id ? null : l.id; paintMap(); renderDetail(); renderCompare(); };
     $("btnCard").onclick = () => shareCard(l);
+  }
+
+  // İlçe tablosu: her hat, güzergâhının en büyük kısmının geçtiği ilçeye yazılır.
+  function renderDistricts() {
+    const by = new Map();
+    for (const l of state.lines) {
+      const d = l.ilce[0];
+      if (!d) continue;
+      const r = by.get(d) || by.set(d, { name: d, lines: 0, saved: 0, best: l }).get(d);
+      r.lines++; r.saved += l.saved;
+      if (l.rank < r.best.rank) r.best = l;
+    }
+    const rows = [...by.values()].sort((a, b) => b.saved - a.saved);
+    $("districts").innerHTML = `<thead><tr><th>İlçe</th><th>Hat</th><th>CO₂ (ton/yıl)</th><th>En uygun hat</th></tr></thead><tbody>${rows.map((r) =>
+      `<tr data-ilce="${esc(r.name)}" tabindex="0" class="${r.name === state.ilce ? "active" : ""}"><td>${esc(r.name)}</td><td>${r.lines}</td><td>${fmt(r.saved)}</td><td>${esc(r.best.no)} <small>(${r.best.rank}.)</small></td></tr>`).join("")}</tbody>`;
+  }
+
+  function setDistrict(name, zoom = true) {
+    state.ilce = name;
+    $("ilceFilter").value = name;
+    renderList();
+    renderDistricts();
+    if (zoom && name !== "all") {
+      const inside = state.lines.filter((l) => l.ilce.includes(name));
+      if (inside.length) map.fitBounds(L.featureGroup(inside.map((l) => l.layer)).getBounds(), { padding: [30, 30], maxZoom: 13 });
+    }
+  }
+
+  function renderFind() {
+    const q = trLower($("find").value.trim()), out = $("findOut");
+    if (!q) { out.hidden = true; out.innerHTML = ""; return; }
+    const hits = state.ranked.filter((l) => trLower(l.no + " " + l.name + " " + l.ilce.join(" ")).includes(q))
+      .sort((a, b) => (trLower(b.no) === q) - (trLower(a.no) === q)).slice(0, 6);
+    out.hidden = false;
+    out.innerHTML = hits.map((l) => `<li data-id="${esc(l.id)}" tabindex="0"><b>${esc(l.no)}</b> ${esc(l.name)}<small>${l.rank}. sırada · ${esc(l.ilce.join(", "))}</small></li>`).join("") || "<li class=\"none\">Bu adla bir minibüs ya da dolmuş hattı bulunamadı.</li>";
   }
 
   function renderCompare() {
@@ -348,6 +416,7 @@
     renderList();
     renderDetail();
     renderCompare();
+    renderDistricts();
   }
 
   function buildControls() {
@@ -374,6 +443,22 @@
     $("topN").addEventListener("input", (e) => { state.topN = Number(e.target.value); renderScenario(paintMap()); renderList(); });
     $("typeFilter").addEventListener("change", (e) => { state.filter = e.target.value; renderList(); });
     $("search").addEventListener("input", (e) => { state.query = e.target.value; renderList(); });
+    const names = [...new Set(state.lines.flatMap((l) => l.ilce))].sort((a, b) => a.localeCompare(b, "tr"));
+    $("ilceFilter").innerHTML = `<option value="all">Tüm ilçeler</option>` + names.map((n) => `<option>${esc(n)}</option>`).join("");
+    $("ilceFilter").addEventListener("change", (e) => setDistrict(e.target.value));
+    const pickDistrict = (e) => { const tr = e.target.closest("tr[data-ilce]"); if (tr) setDistrict(tr.dataset.ilce === state.ilce ? "all" : tr.dataset.ilce); };
+    $("districts").addEventListener("click", pickDistrict);
+    $("districts").addEventListener("keydown", (e) => { if (e.key === "Enter") pickDistrict(e); });
+    $("airToggle").addEventListener("change", (e) => {
+      if (!airLayer) return;
+      if (e.target.checked) airLayer.addTo(map); else airLayer.remove();
+      $("airLegend").hidden = !e.target.checked;
+    });
+    $("find").addEventListener("input", renderFind);
+    const pickFound = (e) => { const li = e.target.closest("li[data-id]"); if (!li) return; if (state.selected !== li.dataset.id) select(li.dataset.id); $("find").value = ""; renderFind(); };
+    $("findOut").addEventListener("click", pickFound);
+    $("findOut").addEventListener("keydown", (e) => { if (e.key === "Enter") pickFound(e); });
+    $("find").addEventListener("keydown", (e) => { if (e.key === "Enter") { const first = $("findOut").querySelector("li[data-id]"); if (first) first.click(); } });
     const pick = (e) => { const li = e.target.closest("li[data-id]"); if (li) select(li.dataset.id); };
     $("list").addEventListener("click", pick);
     $("list").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } });
@@ -384,6 +469,7 @@
     .then((data) => {
       state.lines = data.lines;
       // Kaynak veride bazı tireler "?" olarak bozulmuş.
+      state.lines.forEach((l) => (l.ilce = l.ilce || []));
       state.lines.forEach((l) => (l.name = l.name.replace(/\s*\?\s*/g, " - ").replace(/\s+/g, " ").trim()));
       state.terminals = data.terminals;
       state.fleet = { minibus: (data.fleet["Minibüs"] || {}).count, dolmus: (data.fleet["Taksi Dolmuş"] || {}).count };
@@ -399,6 +485,8 @@
       if (n >= 1 && n <= state.lines.length) { state.topN = n; $("topN").value = n; renderScenario(paintMap()); renderList(); }
       const hat = qs.get("hat");
       const found = hat && state.lines.find((l) => l.no === hat || l.id === hat);
+      const ilce = qs.get("ilce"); // ?ilce=Kadıköy
+      if (ilce && state.lines.some((l) => l.ilce.includes(ilce))) setDistrict(ilce, false);
       const kiyas = qs.get("kiyas"); // ?hat=C50&kiyas=A31 iki hattı karşılaştırır
       const pinned = kiyas && state.lines.find((l) => l.no === kiyas || l.id === kiyas);
       if (pinned) state.compare = pinned.id;
@@ -407,6 +495,11 @@
       else if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
       window.__yesilHatCard = drawCard; // test için
       window.__yesilHat = state; // test için
+      fetch("data/air.json").then((r) => (r.ok ? r.json() : Promise.reject())).then((air) => {
+        attachAir(air);
+        renderDetail();
+        if (qs.get("hava") === "1") { $("airToggle").checked = true; $("airToggle").dispatchEvent(new Event("change")); }
+      }).catch(() => { $("airToggle").closest("label").hidden = true; });
     })
     .catch((err) => { $("list").innerHTML = `<li style="grid-template-columns:1fr">Veri yüklenemedi (${esc(err.message)}).</li>`; });
 })();

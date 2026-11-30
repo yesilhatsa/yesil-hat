@@ -1,0 +1,258 @@
+{
+ "source": "İBB Açık Veri - Hava Kalitesi İstasyonları (api.ibb.gov.tr/havakalitesi), saatlik konsantrasyonların ortalaması, µg/m³",
+ "period": "2025-12-01 - 2026-11-30",
+ "stations": [
+  {
+   "name": "Maslak",
+   "district": "Sarıyer",
+   "lat": 41.10007,
+   "lon": 29.02451,
+   "no2": 24.5,
+   "pm10": 21.7,
+   "days": 364
+  },
+  {
+   "name": "Esenler",
+   "district": "Esenler",
+   "lat": 41.03687,
+   "lon": 28.88807,
+   "no2": 59.2,
+   "pm10": 27.1,
+   "days": 365
+  },
+  {
+   "name": "Yenibosna",
+   "district": "Bahçelievler",
+   "lat": 40.99739,
+   "lon": 28.82703,
+   "no2": 39.7,
+   "pm10": 31.0,
+   "days": 365
+  },
+  {
+   "name": "Beylikdüzü",
+   "district": "Beylikdüzü",
+   "lat": 40.97165,
+   "lon": 28.61277,
+   "no2": 19.9,
+   "pm10": 32.8,
+   "days": 365
+  },
+  {
+   "name": "Ümraniye 1",
+   "district": "Ümraniye",
+   "lat": 41.01269,
+   "lon": 29.16181,
+   "no2": 31.5,
+   "pm10": 22.5,
+   "days": 365
+  },
+  {
+   "name": "Aksaray",
+   "district": "Fatih",
+   "lat": 41.01442,
+   "lon": 28.95395,
+   "no2": 73.2,
+   "pm10": 37.5,
+   "days": 365
+  },
+  {
+   "name": "Mobil",
+   "district": null,
+   "lat": 41.05794,
+   "lon": 28.94542,
+   "no2": 35.6,
+   "pm10": 30.5,
+   "days": 225
+  },
+  {
+   "name": "Beşiktaş",
+   "district": "Beşiktaş",
+   "lat": 41.05201,
+   "lon": 29.0094,
+   "no2": 41.3,
+   "pm10": 22.2,
+   "days": 364
+  },
+  {
+   "name": "Kadıköy",
+   "district": "Kadıköy",
+   "lat": 40.99082,
+   "lon": 29.03338,
+   "no2": 38.7,
+   "pm10": 31.7,
+   "days": 364
+  },
+  {
+   "name": "Sultangazi 1",
+   "district": "Sultangazi",
+   "lat": 41.10914,
+   "lon": 28.89434,
+   "no2": null,
+   "pm10": 32.1,
+   "days": 358
+  },
+  {
+   "name": "Avcılar",
+   "district": "Avcılar",
+   "lat": 40.98727,
+   "lon": 28.73043,
+   "no2": 26.5,
+   "pm10": 28.8,
+   "days": 354
+  },
+  {
+   "name": "Sultangazi 3",
+   "district": "Sultangazi",
+   "lat": 41.11442,
+   "lon": 28.85194,
+   "no2": null,
+   "pm10": 55.4,
+   "days": 338
+  },
+  {
+   "name": "Üsküdar 1",
+   "district": "Üsküdar",
+   "lat": 41.01426,
+   "lon": 29.02469,
+   "no2": 35.1,
+   "pm10": 21.0,
+   "days": 365
+  },
+  {
+   "name": "Alibeyköy",
+   "district": "Kağıthane",
+   "lat": 41.05738,
+   "lon": 28.94612,
+   "no2": 40.3,
+   "pm10": 20.5,
+   "days": 359
+  },
+  {
+   "name": "Selimiye",
+   "district": "Üsküdar",
+   "lat": 41.00376,
+   "lon": 29.027,
+   "no2": 33.2,
+   "pm10": 35.8,
+   "days": 365
+  },
+  {
+   "name": "D-100 ",
+   "district": "Kadıköy",
+   "lat": 40.99337,
+   "lon": 29.07021,
+   "no2": 69.8,
+   "pm10": 62.6,
+   "days": 365
+  },
+  {
+   "name": "Kağıthane 1",
+   "district": "Kağıthane",
+   "lat": 41.07851,
+   "lon": 28.97079,
+   "no2": 42.1,
+   "pm10": 58.3,
+   "days": 360
+  },
+  {
+   "name": "Kandilli 1",
+   "district": "Üsküdar",
+   "lat": 41.06248,
+   "lon": 29.05824,
+   "no2": null,
+   "pm10": 18.9,
+   "days": 365
+  },
+  {
+   "name": "Kartal",
+   "district": "Pendik",
+   "lat": 40.91104,
+   "lon": 29.18306,
+   "no2": 30.5,
+   "pm10": 26.0,
+   "days": 365
+  },
+  {
+   "name": "Çatladıkapı",
+   "district": "Fatih",
+   "lat": 41.00234,
+   "lon": 28.97512,
+   "no2": 40.5,
+   "pm10": 30.4,
+   "days": 363
+  },
+  {
+   "name": "Sultangazi 2",
+   "district": "Sultangazi",
+   "lat": 41.10774,
+   "lon": 28.87438,
+   "no2": null,
+   "pm10": 46.0,
+   "days": 364
+  },
+  {
+   "name": "Bağcılar",
+   "district": null,
+   "lat": 41.03275,
+   "lon": 28.84295,
+   "no2": 38.9,
+   "pm10": 28.1,
+   "days": 362
+  },
+  {
+   "name": "Kumköy",
+   "district": "Sarıyer",
+   "lat": 41.25044,
+   "lon": 29.03829,
+   "no2": 18.8,
+   "pm10": 24.5,
+   "days": 365
+  },
+  {
+   "name": "Sarıyer",
+   "district": "Sarıyer",
+   "lat": 41.12793,
+   "lon": 29.04849,
+   "no2": 31.3,
+   "pm10": 24.8,
+   "days": 365
+  },
+  {
+   "name": "Büyükada",
+   "district": "Adalar",
+   "lat": 40.85215,
+   "lon": 29.11805,
+   "no2": null,
+   "pm10": 17.6,
+   "days": 363
+  },
+  {
+   "name": "Sancaktepe",
+   "district": null,
+   "lat": 41.00323,
+   "lon": 29.22594,
+   "no2": 29.2,
+   "pm10": 47.3,
+   "days": 365
+  },
+  {
+   "name": "Arnavutköy",
+   "district": "Arnavutköy",
+   "lat": 41.22092,
+   "lon": 28.70756,
+   "no2": 19.9,
+   "pm10": 30.0,
+   "days": 365
+  },
+  {
+   "name": "Tuzla",
+   "district": "Tuzla",
+   "lat": 40.84312,
+   "lon": 29.30262,
+   "no2": 25.1,
+   "pm10": 47.9,
+   "days": 361
+  }
+ ]
+}

@@ -22,11 +22,18 @@
 
 <main class="layout">
   <aside class="panel" id="panel">
+    <section class="card find">
+      <label for="find">Hangi hatta biniyorsun?</label>
+      <input type="search" id="find" placeholder="Hat numarası, semt ya da ilçe yaz" autocomplete="off">
+      <ul id="findOut" class="find-out" hidden></ul>
+    </section>
+
     <section class="card scenario">
       <h2>Senaryo</h2>
       <label for="topN">En uygun <strong id="topNLabel">20</strong> hat elektrikli olursa</label>
       <input type="range" id="topN" min="1" max="174" value="20">
       <div class="scenario-out" id="scenarioOut"></div>
+      <p class="note" id="scenarioNote"></p>
     </section>
 
     <section class="card" id="detail" hidden></section>
@@ -35,6 +42,7 @@
     <section class="card">
       <div class="list-head">
         <h2>Öncelik sıralaması</h2>
+        <select id="ilceFilter" aria-label="İlçe"></select>
         <select id="typeFilter" aria-label="Hat türü">
           <option value="all">Tümü</option>
           <option value="minibus">Minibüs</option>
@@ -44,6 +52,12 @@
       <input type="search" id="search" placeholder="Hat adı ya da numarası ara" aria-label="Hat ara">
       <ol class="list" id="list"></ol>
     </section>
+
+    <details class="card assumptions" id="ilceCard">
+      <summary>İlçelere göre</summary>
+      <p class="note">Her hat, güzergâhının en büyük kısmının geçtiği ilçeye yazılmıştır. CO₂ sütunu, o ilçenin bütün hatları elektrikli olursa yılda önlenecek miktardır. Bir satıra tıklayınca liste ve harita o ilçeye geçer.</p>
+      <table class="cmp dist" id="districts"></table>
+    </details>
 
     <details class="card assumptions">
       <summary>Varsayımlar ve puanlama</summary>
@@ -73,6 +87,9 @@
         <li><strong>Motorinin karbonu (2,68 kg/L):</strong> ABD Çevre Koruma Ajansı (EPA), 10.180 g CO₂/galon. <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noopener">EPA</a></li>
         <li><strong>Motorin fiyatı (90 TL/L):</strong> İstanbul pompa fiyatı, Kasım 2026 (ayın ortasında yaklaşık 95 TL; 20 Kasım'da indirim haberleri).</li>
         <li><strong>Şarj noktası (1,5 milyon TL):</strong> 60 kW DC cihazın liste fiyatı yaklaşık 1,03 milyon TL (Kasım 2026); kurulum ve bağlantı için pay eklendi.</li>
+        <li><strong>Otomobil karşılığı (4,6 ton CO₂/yıl):</strong> EPA'nın ortalama bir binek otomobil için verdiği değer; ABD ortalamasıdır, Türkiye'de otomobil başına değer farklı olabilir. <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noopener">EPA</a></li>
+        <li><strong>Hava kalitesi:</strong> İBB hava kalitesi ölçüm istasyonlarının saatlik NO₂ ve PM10 verisinden hesaplanan yıllık ortalama (Aralık 2025 - Kasım 2026). Birim µg/m³ kabul edilmiştir. Hat kartında güzergâha en çok 2 km uzaklıktaki en yakın istasyon gösterilir; bu değer hattın kendi egzozunu değil, o bölgedeki genel havayı gösterir ve puana katılmaz. AB yıllık NO₂ sınırı 40 µg/m³'tür. <a href="https://data.ibb.gov.tr" target="_blank" rel="noopener">İBB Açık Veri</a></li>
+        <li><strong>İlçe sınırları:</strong> OpenStreetMap katkıcıları.</li>
         <li><strong>Yükseklik:</strong> Open Topo Data, SRTM 30 m. <a href="https://www.opentopodata.org/datasets/srtm/" target="_blank" rel="noopener">Veri seti</a></li>
         <li><strong>Kaynağı olmayan tahminler:</strong> dizel minibüs tüketimi (fabrika şehir içi verileri 8-9 L/100 km; dur-kalk ve dolu araç için 12 alındı), elektrik fiyatı (halka açık DC şarj tarifeleri 2026 başında 8,75-13,50 TL/kWh idi), elektrikli aracın fiyat farkı, ortalama hız, çalışma süresi ve son durakta bekleme.</li>
       </ul>
@@ -86,11 +103,13 @@
 
   <div class="mapwrap">
     <div id="map" role="application" aria-label="İstanbul minibüs ve dolmuş hatları haritası"></div>
+    <label class="air-toggle"><input type="checkbox" id="airToggle" disabled> Hava kalitesi (NO₂)</label>
     <div class="legend">
       <span><i class="sw sel"></i> Senaryodaki hatlar</span>
       <span><i class="sw rest"></i> Diğer hatlar</span>
       <span><i class="sw term"></i> Şarj istasyonu kurulacak son durak</span>
       <span><i class="sw pick"></i> Seçili hat <i class="sw cmpc"></i> Karşılaştırılan</span>
+      <span id="airLegend" hidden>NO₂ (µg/m³): <i class="dot" style="background:#c9b6e4"></i>25'ten az <i class="dot" style="background:#9a6fd0"></i>25-40 <i class="dot" style="background:#6d3bb0"></i>40-55 <i class="dot" style="background:#3f1273"></i>55+</span>
     </div>
   </div>
 </main>
