@@ -161,10 +161,23 @@
   function initMap() {
     renderer = L.canvas({ padding: 0.3, tolerance: 6 });
     map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([41.03, 29.02], window.innerWidth < 860 ? 9 : 10);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Hatlar: İBB Açık Veri',
     }).addTo(map);
+    // OSM karoları açılmazsa bir kez OSM Fransa'nın "humanitarian" karolarına geçilir (anahtar gerekmez).
+    let tileOk = 0, tileErr = 0;
+    osm.on("tileload", () => tileOk++);
+    osm.on("tileerror", () => {
+      tileErr++;
+      if (tileErr < 4 || tileOk > 2 || !map.hasLayer(osm)) return;
+      osm.remove();
+      L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
+        maxZoom: 19, subdomains: "abc",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Karolar: <a href="https://www.hotosm.org/">HOT</a>, <a href="https://www.openstreetmap.fr/">OSM France</a> · Hatlar: İBB Açık Veri',
+      }).addTo(map);
+      state.tiles = "hot"; // test için
+    });
     termLayer = L.layerGroup().addTo(map);
     variantLayer = L.layerGroup().addTo(map);
     for (const l of state.lines) {
@@ -243,6 +256,40 @@
     midday: "Hat uzun: gün ortasında ek şarj molası ya da daha büyük batarya gerekir.",
   };
 
+  // Yapay zekâ değerlendirmesi: data/yorumlar.json, varsayılan ayarlarla yazılmış metinler.
+  const isDefault = () => [...PARAMS, ...COSTS, ...WEIGHTS].every((d) => state.p[d.key] === d.def);
+  function aiNote(l) {
+    const text = state.ai && state.ai.yorumlar && state.ai.yorumlar[l.no];
+    if (!text) return "";
+    const model = state.ai.model ? ` (${esc(state.ai.model)})` : "";
+    const changed = !isDefault() || Object.keys(state.override).length > 0; // başka bir hatta girilen araç sayısı da sıralamayı değiştirir
+    const note = changed
+      ? `<b>Ayarları değiştirdin:</b> bu metin sitenin varsayılan ayarlarına göre yazıldı, yukarıdaki sayılarla uyuşmayabilir.`
+      : `Sitenin varsayılan ayarlarına göre yazıldı.`;
+    return `<div class="ai"><h3>Yapay zekâ değerlendirmesi</h3><p class="ai-text">${esc(text)}</p>
+      <p class="ai-note${changed ? " changed" : ""}">Bu metni ekibin ince ayar yaptığı bir yapay zekâ modeli yazdı${model}; hatalı olabilir. ${note}</p></div>`;
+  }
+
+  // Hattı açan bağlantıyı panoya kopyalar; pano yoksa bağlantıyı gösterir.
+  function copyLink(l) {
+    const url = location.origin + location.pathname + "?hat=" + encodeURIComponent(l.no);
+    const btn = $("btnLink"), out = $("linkOut");
+    const done = () => { btn.textContent = "Kopyalandı"; setTimeout(() => { if (btn.isConnected) btn.textContent = "Bağlantıyı kopyala"; }, 1800); };
+    const fallback = () => {
+      let ok = false;
+      try {
+        const t = document.createElement("input");
+        t.value = url; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove();
+      } catch (e) { ok = false; }
+      if (ok) { done(); return; }
+      out.hidden = false;
+      out.innerHTML = `Kopyalanamadı, bağlantıyı elle kopyala: <a href="${esc(url)}">${esc(url)}</a>`;
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback);
+    else fallback();
+  }
+
   function renderDetail() {
     const box = $("detail");
     const l = state.lines.find((x) => x.id === state.selected);
@@ -274,6 +321,7 @@
         <div class="bar"><span>Karbon etkisi</span><i style="--v:${l.sCarbon}%"></i><b>${fmt(l.sCarbon)}</b></div>
       </div>
       <p class="verdict">${VERDICT[l.chargeMode]}</p>
+      ${aiNote(l)}
       <div class="vehbox">
         <label for="vehIn">Araç sayısı tahmindir (durak sayısından). Gerçek sayıyı biliyorsan gir:</label>
         <span><input type="number" id="vehIn" min="1" max="999" step="1" placeholder="${l.vehEst}" value="${state.override[l.id] || ""}" inputmode="numeric"><button type="button" id="vehOk">Uygula</button>${state.override[l.id] ? '<button type="button" id="vehReset">Tahmine dön</button>' : ""}</span>
@@ -281,7 +329,10 @@
       <div class="actions">
         <button type="button" id="btnCompare">${state.compare === l.id ? "Karşılaştırmadan çıkar" : "Karşılaştırmaya sabitle"}</button>
         <button type="button" id="btnCard">Hat kartını indir / paylaş</button>
-      </div>`;
+        <button type="button" id="btnLink">Bağlantıyı kopyala</button>
+      </div>
+      <p class="linkout" id="linkOut" hidden></p>`;
+    $("btnLink").onclick = () => copyLink(l);
     box.querySelector(".close").onclick = () => select(null);
     $("btnCompare").onclick = () => { state.compare = state.compare === l.id ? null : l.id; paintMap(); renderDetail(); renderCompare(); };
     $("btnCard").onclick = () => shareCard(l);
@@ -502,6 +553,20 @@
     $("list").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } });
   }
 
+  // Karşılama kutusu: kapatılınca localStorage'da hatırlanır, depolama yoksa yalnızca bu oturumda gizlenir.
+  const WELCOME_KEY = "yesilHat.welcome";
+  (function welcome() {
+    const box = $("welcome");
+    if (!box) return;
+    let seen = false;
+    try { seen = localStorage.getItem(WELCOME_KEY) === "1"; } catch (e) { /* depolama yok */ }
+    box.hidden = seen;
+    $("welcomeOk").onclick = () => {
+      box.hidden = true;
+      try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) { /* depolama yok */ }
+    };
+  })();
+
   if (!window.L) {
     $("list").innerHTML = '<li style="grid-template-columns:1fr;cursor:default">Harita kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</li>';
     return;
@@ -547,6 +612,10 @@
         renderDetail();
         if (qs.get("hava") === "1") { $("airToggle").checked = true; $("airToggle").dispatchEvent(new Event("change")); }
       }).catch(() => { $("airToggle").closest("label").hidden = true; });
+      // Yapay zekâ yorumları: dosya yoksa ya da bozuksa sessizce atlanır.
+      fetch("data/yorumlar.json").then((r) => (r.ok ? r.json() : Promise.reject())).then((ai) => {
+        if (ai && ai.yorumlar) { state.ai = ai; renderDetail(); }
+      }).catch(() => {});
     })
     .catch((err) => { $("list").innerHTML = `<li style="grid-template-columns:1fr">Veri yüklenemedi (${esc(err.message)}).</li>`; });
 })();
