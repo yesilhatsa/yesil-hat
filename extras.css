@@ -1,0 +1,20 @@
+/* Soru kutusu (yalnızca model sunucusu olan bilgisayarda görünür) */
+.ask label { display: block; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.ask-tag { font-size: 11px; font-weight: 600; color: #8a5500; background: #fdf1dc; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
+.ask form { display: flex; gap: 6px; }
+.ask input[type=text] { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--green); border-radius: 8px; }
+.ask form button { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; padding: 7px 16px; }
+.ask form button:disabled { opacity: .55; cursor: default; }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ask-chips .chip { font-size: 12px; padding: 5px 9px; border-radius: 999px; background: var(--green-soft); border-color: #c4e3d0; color: var(--green-dark); }
+.ask-out p { font-size: 13.5px; line-height: 1.5; margin-top: 8px; }
+.ask-out .ask-cmd { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.ask-out code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; background: #f1f4f2; padding: 1px 4px; border-radius: 4px; }
+.ask-out .ask-err { color: #9a3412; }
+.ask-out .ask-wait { color: var(--muted); }
+.ask-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+@media (max-width: 860px) {
+  .panel > .ask { order: 1; }
+  .ask input[type=text] { font-size: 16px; min-height: 44px; }
+  .ask-chips .chip { min-height: 44px; }
+}

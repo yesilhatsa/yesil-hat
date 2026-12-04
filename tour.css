@@ -1,0 +1,34 @@
+/* tanıtım turu */
+.tour-btn { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid #c4e3d0; background: var(--green-soft); color: var(--green-dark); margin-left: 4px; align-self: center; }
+.tour-btn:hover { border-color: var(--green); }
+.welcome .tour-start { margin-right: 6px; }
+.welcome .tour-start:not([hidden]) + #welcomeOk { background: #fff; border-color: #c4e3d0; color: var(--green-dark); }
+
+.tour-block { position: fixed; inset: 0; z-index: 100000; background: transparent; }
+.tour-spot { position: fixed; z-index: 100001; pointer-events: none; border-radius: 12px; box-shadow: 0 0 0 2px var(--green), 0 0 0 200vmax rgba(15, 30, 22, .58); }
+.tour-spot.none { box-shadow: 0 0 0 200vmax rgba(15, 30, 22, .58); }
+.tour-card { position: fixed; z-index: 100002; width: 320px; max-width: calc(100vw - 16px); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22); font-size: 14px; line-height: 1.45; }
+.tour-card.center { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); }
+.tour-card:focus { outline: none; }
+.tour-card:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.tour-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tour-title { font-size: 16px; margin: 2px 0 6px; color: var(--green-dark); }
+.tour-text { margin: 0; }
+.tour-nav { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.tour-nav span { flex: 1; }
+.tour-skip { border: none; background: none; color: var(--muted); padding-left: 0; text-decoration: underline; }
+.tour-next { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.tour-next:hover { background: var(--green-dark); }
+.tour-back[disabled] { opacity: .45; cursor: default; }
+.tour-block[hidden], .tour-spot[hidden], .tour-card[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-spot { transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease; }
+}
+
+@media (max-width: 860px) {
+  .tour-card { left: 8px !important; right: 8px; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; transform: none !important; padding: 12px 14px; }
+  .tour-nav button { min-height: 44px; }
+  html.tour-on body::after { content: ""; display: block; height: 70vh; } /* son hedefler de kartın üstüne kaydırılabilsin */
+  .tour-btn { min-height: 44px; min-width: 44px; padding: 3px 12px; }
+}

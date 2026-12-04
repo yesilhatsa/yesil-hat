@@ -159,7 +159,7 @@
     }
     airLayer = L.layerGroup();
     for (const st of state.air) {
-      L.circleMarker([st.lat, st.lon], { radius: 9, color: "#fff", weight: 2, fillColor: no2Color(st.no2), fillOpacity: 0.95 })
+      L.circleMarker([st.lat, st.lon], { renderer, radius: 9, color: "#fff", weight: 2, fillColor: no2Color(st.no2), fillOpacity: 0.95 })
         .bindTooltip(`<b>${esc(st.name.trim())}</b> hava ölçüm istasyonu<br>NO₂: ${fmt(st.no2, 1)} µg/m³${st.pm10 != null ? " · PM10: " + fmt(st.pm10, 1) + " µg/m³" : ""}<br>Yıllık ortalama (${esc(air.period)})`)
         .addTo(airLayer);
     }
@@ -212,7 +212,7 @@
     termLayer.clearLayers();
     for (const t of terms) {
       const tm = state.terminals[t];
-      L.circleMarker([tm.lat, tm.lon], { radius: 5, color: "#fff", weight: 2, fillColor: "#e08a00", fillOpacity: 1 })
+      L.circleMarker([tm.lat, tm.lon], { renderer, radius: 5, color: "#fff", weight: 2, fillColor: "#e08a00", fillOpacity: 1 })
         .bindTooltip(`Son durak · ${tm.lines} hat kullanıyor`)
         .addTo(termLayer);
     }
@@ -632,6 +632,25 @@
       else if (pinned) { paintMap(); renderCompare(); }
       else if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
       window.__yesilHatCard = drawCard; // test için
+      // Ek dosyaların (tur, 3B görünüm, soru kutusu) kullandığı arayüz.
+      const defs = [...PARAMS, ...COSTS];
+      window.yesilHat = {
+        state, map, select, setDistrict, refresh, plugsFor, fold,
+        params: defs.map((d) => ({ key: d.key, label: d.label, unit: d.unit, min: d.min, max: d.max, step: d.step, def: d.def })),
+        setTopN(n) { n = Math.max(1, Math.min(state.lines.length, Math.round(n))); state.topN = n; $("topN").value = n; paintMap(); renderScenario(); renderList(); },
+        setParam(key, value) {
+          const d = defs.find((x) => x.key === key);
+          if (!d || !isFinite(value)) return false;
+          state.p[key] = Math.max(d.min, Math.min(d.max, Math.round(value / d.step) * d.step));
+          buildControls(); refresh();
+          return true;
+        },
+        resetParams() { $("reset").click(); },
+        setType(t) { state.filter = ["minibus", "dolmus"].includes(t) ? t : "all"; $("typeFilter").value = state.filter; renderList(); },
+        setAir(on) { const el = $("airToggle"); if (el.disabled) return false; el.checked = !!on; el.dispatchEvent(new Event("change")); return true; },
+        visible() { return state.ranked.filter((l) => (state.filter === "all" || l.type === state.filter) && (state.ilce === "all" || l.ilce.includes(state.ilce))); },
+      };
+      document.dispatchEvent(new CustomEvent("yesilhat:ready"));
       window.__yesilHat = state; // test için
       fetch("data/air.json").then((r) => (r.ok ? r.json() : Promise.reject())).then((air) => {
         attachAir(air);
