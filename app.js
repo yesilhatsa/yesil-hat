@@ -14,6 +14,10 @@
   const CHARGE_EFF = 0.9; // şebekeden bataryaya şarj verimi
   const SHORT_LINE_KM = 3; // bundan kısa hatlarda yükseklik örneklemesi güvenilir değil
   const DIESEL_L_PER_M_CLIMB = KWH_PER_M_CLIMB / (0.35 * 9.96);
+  // Belirsizlik aralığı: iki tüketim varsayımı da ölçüme dayanmıyor. Alt uç: elektrikli araç %30 fazla tüketir
+  // (dolu, klimalı araç; 0,42 yerine yaklaşık 0,55 kWh/km). Üst uç: dizel araç %40 fazla yakar (10 yerine 14 L/100 km).
+  const RANGE_KWH = 1.3;
+  const RANGE_DIESEL = 1.4;
 
   // Tahmini değerler: arayüzden değiştirilebilir.
   const PARAMS = [
@@ -97,6 +101,12 @@
       l.kwhYear = (annualKm * l.kwhKm) / CHARGE_EFF; // şebekeden çekilen
       l.saved = Math.max(0, (l.dieselL * DIESEL_KG_CO2_PER_L - l.kwhYear * p.grid) / 1000); // ton CO2 / yıl
       maxSaved = Math.max(maxSaved, l.saved);
+      const kwhYearLo = (annualKm * (l.kwhKm + p.kwh * (RANGE_KWH - 1))) / CHARGE_EFF;
+      const dieselLHi = (annualKm * (l.dieselRate + p.diesel * (RANGE_DIESEL - 1))) / 100;
+      l.savedLo = Math.max(0, (l.dieselL * DIESEL_KG_CO2_PER_L - kwhYearLo * p.grid) / 1000);
+      l.savedHi = Math.max(0, (dieselLHi * DIESEL_KG_CO2_PER_L - l.kwhYear * p.grid) / 1000);
+      l.fuelLo = l.dieselL * p.dieselPrice - kwhYearLo * p.elecPrice;
+      l.fuelHi = dieselLHi * p.dieselPrice - l.kwhYear * p.elecPrice;
 
       // Maliyet: aynı anda son durakta bekleyen araç kadar şarj noktası.
       const tripMin = (l.km / p.speed) * 60;
@@ -213,12 +223,13 @@
     const lines = state.lines;
     const fleet = (state.fleet.minibus || 0) + (state.fleet.dolmus || 0);
     const saved = lines.reduce((s, l) => s + l.saved, 0);
+    const lo = lines.reduce((s, l) => s + l.savedLo, 0), hi = lines.reduce((s, l) => s + l.savedHi, 0);
     const km = lines.reduce((s, l) => s + l.km, 0);
     $("kpis").innerHTML = [
       [fmt(lines.length), "hat"],
       [fmt(km), "km güzergâh"],
       [fmt(fleet), `ruhsatlı araç (İBB, ${state.fleetYear || ""})`],
-      [fmt(saved / 1000, 1) + " bin ton", "tahmini CO₂/yıl, hepsi elektrikli olursa"],
+      [fmt(saved / 1000, 1) + " bin ton", `tahmini CO₂/yıl, hepsi elektrikli olursa (aralık ${fmt(lo / 1000)}-${fmt(hi / 1000)} bin ton)`],
     ].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
   }
 
@@ -237,7 +248,8 @@
       [fmtTL(invest), "yatırım"],
       [fmtYears(saving > 0 ? invest / saving : Infinity), "yakıt tasarrufuyla geri ödeme"],
     ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
-    $("scenarioNote").innerHTML = `Bütün değerler tahmindir ve aşağıdaki varsayımlara bağlıdır. Önlenen CO₂, yaklaşık ${fmt(sum((l) => l.saved) / CAR_TON_CO2_PER_YEAR)} otomobilin bir yıllık egzozuna denk.` +
+    const years = (f) => fmtYears(f > 0 ? invest / f : Infinity);
+    $("scenarioNote").innerHTML = `Bütün değerler tahmindir ve aşağıdaki varsayımlara bağlıdır. <b>Aralık:</b> elektrikli araç %30 fazla tüketirse yılda ${fmt(sum((l) => l.savedLo))} ton CO₂ ve ${years(sum((l) => l.fuelLo))} geri ödeme; dizel araç %40 fazla yakıyorsa ${fmt(sum((l) => l.savedHi))} ton ve ${years(sum((l) => l.fuelHi))}. Önlenen CO₂, yaklaşık ${fmt(sum((l) => l.saved) / CAR_TON_CO2_PER_YEAR)} otomobilin bir yıllık egzozuna denk.` +
       (alone > shared.plugs ? ` Hatlar tek tek kurulsaydı ${fmt(alone)} şarj noktası gerekirdi; ortak son duraklar ${fmt(alone - shared.plugs)} tanesini kazandırıyor.` : "");
   }
 
@@ -261,13 +273,12 @@
   function aiNote(l) {
     const text = state.ai && state.ai.yorumlar && state.ai.yorumlar[l.no];
     if (!text) return "";
-    const model = state.ai.model ? ` (${esc(state.ai.model)})` : "";
     const changed = !isDefault() || Object.keys(state.override).length > 0; // başka bir hatta girilen araç sayısı da sıralamayı değiştirir
     const note = changed
       ? `<b>Ayarları değiştirdin:</b> bu metin sitenin varsayılan ayarlarına göre yazıldı, yukarıdaki sayılarla uyuşmayabilir.`
       : `Sitenin varsayılan ayarlarına göre yazıldı.`;
     return `<div class="ai"><h3>Yapay zekâ değerlendirmesi</h3><p class="ai-text">${esc(text)}</p>
-      <p class="ai-note${changed ? " changed" : ""}">Bu metni ekibin ince ayar yaptığı bir yapay zekâ modeli yazdı${model}; hatalı olabilir. ${note}</p></div>`;
+      <p class="ai-note${changed ? " changed" : ""}">Bu metni ekibin ince ayar yaptığı bir yapay zekâ modeli yazdı; hatalı olabilir. ${note}</p></div>`;
   }
 
   // Hattı açan bağlantıyı panoya kopyalar; pano yoksa bağlantıyı gösterir.
@@ -297,7 +308,7 @@
     box.hidden = false;
     box.innerHTML = `<button class="close" type="button" aria-label="Kapat">×</button>
       <h2>${esc(l.no)} · ${esc(l.name)}</h2>
-      <p class="sub">${TYPE_LABEL[l.type]} · Öncelik sırası ${l.rank} / ${state.lines.length} · Puan ${fmt(l.score)}${l.ilce.length ? "<br>Geçtiği ilçeler: " + esc(l.ilce.join(", ")) : ""}</p>
+      <p class="sub">${TYPE_LABEL[l.type]} · Öncelik sırası ${l.rank} / ${state.lines.length} · Puan ${fmt(l.score)} / 100${l.ilce.length ? "<br>Geçtiği ilçeler: " + esc(l.ilce.join(", ")) : ""}</p>
       <div class="facts">
         <div><span>Hat uzunluğu</span><b>${fmt(l.km, 1)} km</b></div>
         <div><span>${state.override[l.id] ? "Araç (senin girdiğin)" : "Tahmini araç"}</span><b>${fmt(l.vehicles)}</b></div>
@@ -321,23 +332,34 @@
         <div class="bar"><span>Karbon etkisi</span><i style="--v:${l.sCarbon}%"></i><b>${fmt(l.sCarbon)}</b></div>
       </div>
       <p class="verdict">${VERDICT[l.chargeMode]}</p>
+      <details class="terms"><summary>Bu terimler ne demek?</summary>
+        <p><b>Şarj uyumu:</b> araç son durakta beklerken aldığı şarjla bir sonraki seferi çıkarabiliyor mu?</p>
+        <p><b>Ortak son durak:</b> aynı son durağı kaç hat kullanıyor? Çok hat kullanıyorsa bir şarj noktası hepsine hizmet eder.</p>
+        <p><b>Karbon etkisi:</b> hat elektrikli olursa yılda ne kadar karbondioksit (CO₂) önlenir?</p>
+        <p><b>kWh:</b> elektrik enerjisi birimi; bir evin yaklaşık üç saatlik tüketimi 1 kWh'tir.</p>
+        <p><b>NO₂ (µg/m³):</b> egzozdan çıkan azot dioksit gazının havadaki miktarı; yüksek olması kirli hava demektir.</p>
+        <p><b>Km başına tırmanış:</b> hattın her kilometresinde toplam kaç metre yokuş çıkıldığı.</p>
+      </details>
       ${aiNote(l)}
       <div class="vehbox">
         <label for="vehIn">Araç sayısı tahmindir (durak sayısından). Gerçek sayıyı biliyorsan gir:</label>
         <span><input type="number" id="vehIn" min="1" max="999" step="1" placeholder="${l.vehEst}" value="${state.override[l.id] || ""}" inputmode="numeric"><button type="button" id="vehOk">Uygula</button>${state.override[l.id] ? '<button type="button" id="vehReset">Tahmine dön</button>' : ""}</span>
+        <small id="vehErr" hidden>1 ile 999 arasında bir tam sayı gir.</small>
       </div>
       <div class="actions">
         <button type="button" id="btnCompare">${state.compare === l.id ? "Karşılaştırmadan çıkar" : "Karşılaştırmaya sabitle"}</button>
         <button type="button" id="btnCard">Hat kartını indir / paylaş</button>
         <button type="button" id="btnLink">Bağlantıyı kopyala</button>
+        <button type="button" id="btnMap" class="only-phone">Haritada gör</button>
       </div>
       <p class="linkout" id="linkOut" hidden></p>`;
     $("btnLink").onclick = () => copyLink(l);
+    $("btnMap").onclick = () => $("map").scrollIntoView({ behavior: "smooth", block: "center" });
     box.querySelector(".close").onclick = () => select(null);
     $("btnCompare").onclick = () => { state.compare = state.compare === l.id ? null : l.id; paintMap(); renderDetail(); renderCompare(); };
     $("btnCard").onclick = () => shareCard(l);
     const setVeh = (v) => { if (v) state.override[l.id] = v; else delete state.override[l.id]; refresh(); };
-    $("vehOk").onclick = () => { const v = Math.round(Number($("vehIn").value)); if (v >= 1 && v <= 999) setVeh(v); };
+    $("vehOk").onclick = () => { const v = Math.round(Number($("vehIn").value)); if (v >= 1 && v <= 999) setVeh(v); else $("vehErr").hidden = false; };
     $("vehIn").onkeydown = (e) => { if (e.key === "Enter") $("vehOk").click(); };
     if ($("vehReset")) $("vehReset").onclick = () => setVeh(0);
   }
@@ -352,7 +374,7 @@
     }
     const rows = [...by.values()].sort((a, b) => b.saved - a.saved);
     $("districts").innerHTML = `<thead><tr><th>İlçe</th><th>Hat</th><th>CO₂ (ton/yıl)</th><th>En uygun hat</th></tr></thead><tbody>${rows.map((r) =>
-      `<tr data-ilce="${esc(r.name)}" tabindex="0" role="button" class="${r.name === state.ilce ? "active" : ""}"><td>${esc(r.name)}</td><td>${r.lines}</td><td>${fmt(r.saved)}</td><td>${esc(r.best.no)} <small>(${r.best.rank}.)</small></td></tr>`).join("")}</tbody>`;
+      `<tr data-ilce="${esc(r.name)}" tabindex="0" role="button" aria-pressed="${r.name === state.ilce}" class="${r.name === state.ilce ? "active" : ""}"><td>${esc(r.name)}</td><td>${r.lines}</td><td>${fmt(r.saved)}</td><td>${esc(r.best.no)} <small>(${r.best.rank}.)</small></td></tr>`).join("")}</tbody>`;
   }
 
   function setDistrict(name, zoom = true) {
@@ -393,7 +415,7 @@
         ["Ortak son durak", (l) => l.sShare, (v) => fmt(v), true],
         ["Karbon etkisi", (l) => l.sCarbon, (v) => fmt(v), true],
         ["Hat uzunluğu", (l) => l.km, (v) => fmt(v, 1) + " km", null],
-        ["Km başına tırmanış", (l) => l.climb || 0, (v) => fmt(v, 1) + " m", false],
+        ["Km başına tırmanış", (l) => l.climbUsed, (v) => fmt(v, 1) + " m", false],
         ["Tahmini araç", (l) => l.vehicles, (v) => fmt(v), null],
         ["Önlenecek CO₂ (yıl)", (l) => l.saved, (v) => fmt(v) + " ton", true],
         ["Tahmini yatırım", (l) => l.invest, (v) => fmtTL(v), false],
@@ -414,6 +436,7 @@
     const W = 1080, H = 1350, c = document.createElement("canvas");
     c.width = W; c.height = H;
     const g = c.getContext("2d");
+    if (!g.roundRect) g.roundRect = (x, y, w, h) => g.rect(x, y, w, h); // eski tarayıcılar
     const font = (px, w = 400) => (g.font = `${w} ${px}px system-ui, "Segoe UI", Roboto, sans-serif`);
     g.fillStyle = "#f5f8f6"; g.fillRect(0, 0, W, H);
     g.fillStyle = "#0b8a43"; g.fillRect(0, 0, W, 150);
@@ -508,6 +531,7 @@
     renderDistricts();
   }
 
+  let refreshQueued = false;
   function buildControls() {
     const make = (d, isWeight) => {
       const min = isWeight ? 0 : d.min, max = isWeight ? 100 : d.max, step = isWeight ? 5 : d.step;
@@ -522,7 +546,7 @@
     document.querySelectorAll(".param input").forEach((el) => el.addEventListener("input", () => {
       state.p[el.dataset.key] = Number(el.value);
       $("o_" + el.dataset.key).textContent = fmt(Number(el.value), Number(el.dataset.digits)) + (el.dataset.unit ? " " + el.dataset.unit : "");
-      refresh();
+      if (!refreshQueued) { refreshQueued = true; requestAnimationFrame(() => { refreshQueued = false; refresh(); }); }
     }));
     $("reset").onclick = () => { [...PARAMS, ...COSTS, ...WEIGHTS].forEach((d) => (state.p[d.key] = d.def)); buildControls(); refresh(); };
   }
@@ -584,6 +608,7 @@
       state.terminals = data.terminals;
       state.fleet = { minibus: (data.fleet["Minibüs"] || {}).count, dolmus: (data.fleet["Taksi Dolmuş"] || {}).count };
       state.fleetYear = (data.fleet["Minibüs"] || {}).year;
+      document.querySelectorAll(".n-lines").forEach((el) => (el.textContent = state.lines.length));
       compute();
       initMap();
       buildControls();
@@ -596,6 +621,7 @@
       const hat = qs.get("hat");
       const byNo = (v) => v && state.lines.find((l) => fold(l.no) === fold(v) || l.id === v);
       const found = byNo(hat);
+      if (hat && !found) { $("findOut").hidden = false; $("findOut").innerHTML = `<li class="none">Bağlantıdaki "${esc(hat.slice(0, 40))}" hattı bulunamadı. Hat numarasını ya da semtini yukarıya yazabilirsin.</li>`; }
       const ilce = qs.get("ilce"); // ?ilce=Kadıköy
       const ilceName = ilce && state.lines.flatMap((l) => l.ilce).find((d) => fold(d) === fold(ilce));
       if (ilceName) setDistrict(ilceName, false);
@@ -614,7 +640,7 @@
       }).catch(() => { $("airToggle").closest("label").hidden = true; });
       // Yapay zekâ yorumları: dosya yoksa ya da bozuksa sessizce atlanır.
       fetch("data/yorumlar.json").then((r) => (r.ok ? r.json() : Promise.reject())).then((ai) => {
-        if (ai && ai.yorumlar) { state.ai = ai; renderDetail(); }
+        if (ai && ai.yorumlar) { state.ai = ai; renderDetail(); if (ai.model && $("aiSrc")) { $("aiSrc").hidden = false; $("aiModel").textContent = ai.model; } }
       }).catch(() => {});
     })
     .catch((err) => { $("list").innerHTML = `<li style="grid-template-columns:1fr">Veri yüklenemedi (${esc(err.message)}).</li>`; });

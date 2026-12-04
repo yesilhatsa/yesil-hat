@@ -1,0 +1,69 @@
+# Yeşil Hat
+
+İstanbul'un minibüs ve taksi dolmuş hatlarını elektrikliye geçiş önceliğine göre sıralayan harita.
+Canlı site: https://buftac.github.io/yesil-hat/
+
+Bu bir öğrenci projesidir; sonuçlar tahmindir. Varsayımların ve kaynakların tamamı sitede
+"Varsayımlar ve puanlama" bölümünde yazılıdır.
+
+## Klasörler
+
+- `index.html`, `app.js`, `style.css`: site. Bütün hesap `app.js` içindeki `compute()` işlevindedir.
+- `data/routes.json`: hatlar, son duraklar, ruhsat sayıları, yokuş ve ilçe bilgisi.
+- `data/air.json`: İBB hava kalitesi istasyonlarının yıllık NO₂ ve PM10 ortalaması.
+- `data/yorumlar.json`: ince ayarlı dil modelinin her hat için yazdığı kısa değerlendirme.
+- `tools/`: veriyi üreten betikler.
+
+## Veriyi yeniden üretmek
+
+Gerekenler: Python 3.11 ya da üstü. Dört veri betiği yalnızca standart kütüphaneyi kullanır.
+
+1. İBB Açık Veri Portalı'ndan (https://data.ibb.gov.tr) şu dosyaları bir klasöre indir, adlarını değiştirme:
+   - `minibus-hatlari-verisi.geojson`
+   - `minibus-duraklari-verisi.geojson`
+   - `taksi-dolmus-hatlari-verisi.geojson`
+   - `taksi-dolmus-duraklari-verisi.geojson`
+   - `toplu-tasima-araclarina-verilen-calisma-ruhsati-sayilari.csv`
+2. İstanbul ilçe sınırlarını GeoJSON olarak indir (OpenStreetMap kaynaklı; her özelliğin `name` alanı ilçe adı olmalı).
+3. Betikleri bu sırayla çalıştır:
+
+```
+python -I tools/build_data.py <ham_veri_klasoru> data/routes.json
+python -I tools/add_districts.py data/routes.json <ilce_sinirlari.geojson>
+python -I tools/add_elevation.py data/routes.json
+python -I tools/build_air.py data/air.json
+```
+
+Dikkat edilecekler:
+
+- `add_districts.py` ve `add_elevation.py`, `routes.json` dosyasının üzerine yazar; önce yedeğini al.
+- `add_elevation.py` Open Topo Data (SRTM 30 m) servisini, `build_air.py` İBB hava kalitesi servisini
+  canlı olarak sorgular. Servisler değişirse ya da veri güncellenirse çıktı birebir aynı olmaz.
+  Sitedeki hava verisi Aralık 2025 - Kasım 2026 dönemine aittir.
+- İBB verisi güncellenirse hat ve durak sayıları değişebilir.
+
+## Dil modeli
+
+`tools/llm/` içindeki betikler bir ekran kartı ve Unsloth ortamı ister; siteyi çalıştırmak için gerekmez.
+
+- `build_dataset.py`: sitenin hesap sonuçlarından eğitim ve sınama örnekleri üretir.
+- `egit.py`: hazır bir Türkçe modeli (MARS v0.2, Llama 3.1 8B tabanlı) LoRA ile ince ayarlar.
+- `sina.py`: eğitimde görülmemiş hatlarda modelin girdide olmayan sayı yazıp yazmadığını denetler.
+- `yorum_uret.py`: bütün hatlar için `data/yorumlar.json` dosyasını yazar.
+
+Model sayı hesaplamaz; yalnızca kendisine verilen hat verisini cümleye döker. Betiklerdeki model
+yolları bizim bilgisayarımıza göredir, kendi yolunla değiştirmen gerekir.
+
+## Bilinen sınırlar
+
+- Hat başına araç sayısı yayımlanmıyor; toplam ruhsat sayısı durak sayısına (minibüs) ya da hat
+  uzunluğuna (dolmuş) göre dağıtılarak tahmin edildi.
+- Dizel ve elektrik tüketimi ölçüme dayanmıyor. CO₂ kazancı bu iki varsayıma çok duyarlıdır;
+  site bu yüzden tek sayı yerine aralık da gösterir.
+- Geri ödeme yalnızca yakıt farkını sayar; bakım, batarya değişimi, teşvik ve faiz yoktur.
+- Motorinin karbonu yalnızca egzozdan çıkanı sayar.
+
+## Veri kaynakları
+
+İBB Açık Veri Portalı, OpenStreetMap katkıcıları, Open Topo Data (SRTM), T.C. Enerji ve Tabii
+Kaynaklar Bakanlığı, TÜİK, EPA. Ayrıntılı liste sitededir.

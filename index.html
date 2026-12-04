@@ -31,7 +31,7 @@
 <main class="layout">
   <aside class="panel" id="panel">
     <section class="card welcome" id="welcome" hidden>
-      <p>Bu harita, İstanbul'un 174 minibüs ve dolmuş hattını hangisinin önce elektrikliye geçmesi gerektiğine göre sıralıyor.</p>
+      <p>Bu harita, İstanbul'un <span class="n-lines">174</span> minibüs ve dolmuş hattını hangisinin önce elektrikliye geçmesi gerektiğine göre sıralıyor.</p>
       <p>Kendi hattını bulabilir, kaydırıcıyla kaç hattın elektrikli olacağını seçebilir, iki hattı karşılaştırabilirsin.</p>
       <p>Sayılar bir öğrenci projesinin tahminleridir.</p>
       <button type="button" id="welcomeOk">Anladım</button>
@@ -100,7 +100,7 @@
       <ul class="how src">
         <li><strong>Şebeke karbonu (0,44 kg/kWh):</strong> Enerji ve Tabii Kaynaklar Bakanlığı, 2022 tüketim noktası emisyon faktörü 0,442 tCO₂/MWh. <a href="https://enerji.gov.tr//Media/Dizin/EVCED/tr/ÇevreVeİklim/İklimDeğişikliği/EmisyonFaktorleri/2022_Uretim_Tuketim_EF.pdf" target="_blank" rel="noopener">Belge</a></li>
         <li><strong>Elektrikli minibüs (0,42 kWh/km, 210 km):</strong> Karsan e-JEST, 88 kWh batarya ile 210 km menzil; 88 ÷ 210 ≈ 0,42. <a href="https://www.karsan.com/en/electric-bus/e-jest/e-jest-specs" target="_blank" rel="noopener">Karsan</a></li>
-        <li><strong>Motorinin karbonu (2,68 kg/L):</strong> ABD Çevre Koruma Ajansı (EPA), 10.180 g CO₂/galon. <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noopener">EPA</a></li>
+        <li><strong>Motorinin karbonu (2,68 kg/L):</strong> ABD Çevre Koruma Ajansı (EPA), 10.180 g CO₂/galon. Yalnızca egzozdan çıkanı sayar; motorinin üretimi ve taşınması dahil değildir (dahil edilseydi elektriğin kazancı daha büyük çıkardı). <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noopener">EPA</a></li>
         <li><strong>Yıllık yol (hız 18 km/sa × 10 saat × 365 gün ≈ 65.700 km):</strong> tahmindir. TÜİK'e göre Türkiye'de bir minibüs yılda ortalama 24.917 km yapıyor (Taşıt-kilometre İstatistikleri 2024; servis minibüsleri dahil bütün minibüsler). Gün boyu sefer yapan hat minibüsleri için daha yüksek bir değer alındı; kaydırıcıyla düşürülebilir.</li>
         <li><strong>Motorin fiyatı (90 TL/L):</strong> İstanbul pompa fiyatı, Kasım 2026 (ayın ortasında yaklaşık 95 TL; 20 Kasım'da indirim haberleri).</li>
         <li><strong>Şarj noktası (1,5 milyon TL):</strong> 60 kW DC cihazın liste fiyatı yaklaşık 1,03 milyon TL (Kasım 2026); kurulum ve bağlantı için pay eklendi.</li>
@@ -108,6 +108,8 @@
         <li><strong>Hava kalitesi:</strong> İBB hava kalitesi ölçüm istasyonlarının saatlik NO₂ ve PM10 verisinden hesaplanan yıllık ortalama (Aralık 2025 - Kasım 2026). İBB'nin servis belgesi birimi yazmıyor ("analizörden ölçülen ham veri"); µg/m³ kabul edilmiştir. Hat kartında güzergâha en çok 2 km uzaklıktaki en yakın istasyon gösterilir; bu değer hattın kendi egzozunu değil, o bölgedeki genel havayı gösterir ve puana katılmaz. AB yıllık NO₂ sınırı 40 µg/m³'tür. <a href="https://data.ibb.gov.tr" target="_blank" rel="noopener">İBB Açık Veri</a></li>
         <li><strong>İlçe sınırları:</strong> OpenStreetMap katkıcıları.</li>
         <li><strong>Yükseklik:</strong> Open Topo Data, SRTM 30 m. <a href="https://www.opentopodata.org/datasets/srtm/" target="_blank" rel="noopener">Veri seti</a></li>
+        <li><strong>Belirsizlik aralığı:</strong> CO₂ kazancı iki büyük sayının farkıdır ve tüketim varsayımlarına çok duyarlıdır. Varsayılan değerlerle bir araç dizelde yılda yaklaşık 18 ton, elektrikte yaklaşık 14 ton CO₂'ye yol açar; kazanç yüzde 20-25 dolayındadır. Senaryodaki aralığın alt ucu elektrikli aracın %30 fazla tükettiği (dolu ve klimalı araç), üst ucu dizel aracın %40 fazla yaktığı durumdur. Bu iki yüzde ölçüm değil, bizim kabulümüzdür.</li>
+        <li id="aiSrc" hidden><strong>Yapay zekâ değerlendirmesi:</strong> <span id="aiModel"></span>. Hazır bir Türkçe dil modeli, bu sitenin hesap sonuçlarından üretilen örneklerle ince ayarlandı. Model sayıları kendisi hesaplamaz; yalnızca kendisine verilen hat verisini cümleye döker.</li>
         <li><strong>Kaynağı olmayan tahminler:</strong> dizel minibüs tüketimi (fabrika şehir içi verileri 8-9 L/100 km; dur-kalk ve dolu araç için düz yolda 10 alındı, yokuş ayrıca eklenir), elektrik fiyatı (halka açık DC şarj tarifeleri 2026 başında 8,75-13,50 TL/kWh idi), elektrikli aracın fiyat farkı, ortalama hız, çalışma süresi ve son durakta bekleme.</li>
       </ul>
 

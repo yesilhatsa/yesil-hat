@@ -97,7 +97,7 @@ button:hover { border-color: var(--green); }
 .cmp th, .cmp td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: right; }
 .cmp th:first-child, .cmp td:first-child { text-align: left; color: var(--muted); font-size: 12.5px; }
 .cmp th.ca { color: #1d6fd6; }
-.cmp th.cb { color: #b46f00; }
+.cmp th.cb { color: #8a5500; }
 .cmp td.win { color: var(--green-dark); font-weight: 700; }
 .how.src li { margin-bottom: 5px; }
 .how a { color: var(--green-dark); }
@@ -116,6 +116,12 @@ button:hover { border-color: var(--green); }
 .linkout { margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
 .linkout a { color: var(--green-dark); }
 
+.terms { margin-top: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.terms summary { cursor: pointer; font-weight: 600; }
+.terms p { margin-top: 5px; }
+.vehbox small { display: block; margin-top: 5px; color: #9a3412; }
+.vehbox small[hidden] { display: none; }
+.only-phone { display: none; }
 .assumptions summary { cursor: pointer; font-weight: 600; font-size: 15px; }
 .param { margin: 10px 0; }
 .param label { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
@@ -150,4 +156,16 @@ button:hover { border-color: var(--green); }
   .mapwrap, .panel { width: 100%; }
   .air-toggle { font-size: 12px; padding: 6px 8px; }
   .find input[type=search] { font-size: 16px; }
+  /* Dokunma hedefleri en az 44 px */
+  select, input[type=search], button, .vehbox input { min-height: 44px; }
+  input[type=range] { height: 44px; margin: 0; }
+  .assumptions summary, .terms summary { padding: 13px 0; }
+  .dist td { padding-top: 13px; padding-bottom: 13px; }
+  .list li, .find-out li { min-height: 44px; }
+  .close { min-width: 44px; margin: -8px -8px 0 0; font-size: 22px; }
+  .only-phone { display: inline-block; }
+  .top { padding: 8px 12px; gap: 6px 16px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; width: 100%; }
+  .kpi span { font-size: 11px; }
+  .kpi:nth-child(-n+2) { display: none; } /* hat ve km sayısı karşılama metninde var */
 }
