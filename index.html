@@ -51,6 +51,7 @@
       <h2>Senaryo</h2>
       <label for="topN">En uygun <strong id="topNLabel">20</strong> hat elektrikli olursa</label>
       <input type="range" id="topN" min="1" max="174" value="20">
+      <button type="button" id="yilBtn" class="yil-btn" hidden>▶ 2035'e kadar yıl yıl oynat</button>
       <div class="scenario-out" id="scenarioOut"></div>
       <p class="note" id="scenarioNote"></p>
     </section>
@@ -76,6 +77,13 @@
       <summary>İlçelere göre</summary>
       <p class="note">Bir hat, güzergâhının en az onda birinin geçtiği her ilçede sayılır; bu yüzden sütun toplamları İstanbul toplamından büyüktür. CO₂ sütunu, o ilçeden geçen bütün hatlar elektrikli olursa yılda önlenecek tahmini miktardır. Bir satıra tıklayınca liste ve harita o ilçeye geçer.</p>
       <table class="cmp dist" id="districts"></table>
+    </details>
+
+    <details class="card assumptions" id="durakCard" hidden>
+      <summary>Şarj kurulacak son duraklar</summary>
+      <p class="note" id="durakNote"></p>
+      <button type="button" id="durakCsv">Tabloyu indir (Excel için CSV)</button>
+      <div class="durak-wrap"><table class="cmp durak" id="duraklar"></table></div>
     </details>
 
     <details class="card assumptions">
@@ -128,6 +136,7 @@
   <div class="mapwrap">
     <div id="map" role="region" aria-label="İstanbul minibüs ve dolmuş hatları haritası"></div>
     <button type="button" id="btn3d" class="btn-3d">3B görünüm</button>
+    <div class="yil-box" id="yilBox" hidden aria-live="off"></div>
     <label class="air-toggle"><input type="checkbox" id="airToggle" disabled> Hava kalitesi (NO₂)</label>
     <div class="legend">
       <span><i class="sw sel"></i> Senaryodaki hatlar</span>
@@ -143,6 +152,7 @@
 <script src="tour.js" defer></script>
 <script src="view3d.js" defer></script>
 <script src="ask.js" defer></script>
+<script src="plan.js" defer></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -18,3 +18,26 @@
   .ask input[type=text] { font-size: 16px; min-height: 44px; }
   .ask-chips .chip { min-height: 44px; }
 }
+
+/* Yükseklik profili (hat kartı) */
+.elev { margin: 10px 0 4px; }
+.elev figcaption { font-size: 12.5px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.elev small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.elev svg { display: block; width: 100%; height: 84px; margin-top: 4px; border-radius: 8px; background: #f3f8f5; }
+.elev .elev-x { display: flex; justify-content: space-between; margin-top: 2px; }
+
+/* Son durak tablosu */
+.durak-wrap { overflow-x: auto; margin-top: 10px; max-height: 420px; overflow-y: auto; }
+.durak { min-width: 430px; }
+.durak td:nth-child(2) { max-width: 150px; overflow-wrap: anywhere; }
+.durak td:nth-child(n+3), .durak th:nth-child(n+3) { text-align: right; white-space: nowrap; }
+#durakCsv { margin-top: 8px; background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+
+/* Yıl yıl oynatma */
+.yil-btn { margin-top: 8px; width: 100%; background: var(--green-soft); border-color: #c4e3d0; color: var(--green-dark); font-weight: 600; }
+.yil-box { position: absolute; left: 60px; top: 12px; z-index: 600; background: rgba(255,255,255,.96); border: 1px solid #dfe6e1; border-radius: 14px; padding: 10px 40px 10px 14px; box-shadow: 0 6px 22px rgba(0,0,0,.16); display: grid; gap: 2px; font-size: 13px; max-width: min(300px, calc(100% - 24px)); font-variant-numeric: tabular-nums; }
+.yil-box[hidden] { display: none; }
+.yil-box .yil-y { font-size: 40px; line-height: 1; font-weight: 800; color: var(--green-dark); }
+.yil-box small { color: var(--muted); font-size: 11px; line-height: 1.35; margin-top: 4px; }
+.yil-box .yil-x { position: absolute; top: 4px; right: 4px; border: 0; background: none; font-size: 20px; min-width: 36px; min-height: 36px; padding: 0; color: var(--muted); }
+@media (max-width: 860px) { .yil-box { left: auto; right: 10px; top: 54px; } }

@@ -54,6 +54,15 @@ Dikkat edilecekler:
 Model sayı hesaplamaz; yalnızca kendisine verilen hat verisini cümleye döker. Betiklerdeki model
 yolları bizim bilgisayarımıza göredir, kendi yolunla değiştirmen gerekir.
 
+## Ek özellikler (plan.js)
+
+- **Yıl yıl oynatma:** senaryodaki hatlar 2027-2035 arasına eşit dağıtılıp sırayla gösterilir. Bu bir
+  takvim önerisi değil, sıralamanın gösterimidir.
+- **Şarj kurulacak son duraklar:** her son durak için şarj noktası sayısı, kurulu güç ve günlük enerji
+  tahmini; CSV olarak indirilebilir. Şebeke kapasitesi verisi içermez.
+- **Yükseklik profili:** hat kartında ve 9:16 hikâye kartında, 250 m aralıklı SRTM yükseklikleri.
+- `tools/insta.mjs` ve `tools/insta_page.js`: sitenin dikey tanıtım videolarını kare kare kaydeder.
+
 ## Bilinen sınırlar
 
 - Hat başına araç sayısı yayımlanmıyor; toplam ruhsat sayısı durak sayısına (minibüs) ya da hat

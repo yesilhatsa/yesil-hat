@@ -301,6 +301,18 @@
     else fallback();
   }
 
+  // Yükseklik profili: güzergâhın en uzun parçası, 250 m aralıklı SRTM yükseklikleri.
+  function elevSvg(l) {
+    const e = l.elev;
+    if (!e || e.length < 4) return "";
+    const W = 320, H = 84, lo = Math.min(...e), hi = Math.max(...e), span = Math.max(20, hi - lo);
+    const X = (i) => (i / (e.length - 1)) * W, Y = (v) => 6 + (1 - (v - lo) / span) * (H - 12);
+    const line = e.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+    return `<figure class="elev"><figcaption>Yükseklik profili <small>en alçak ${fmt(lo)} m · en yüksek ${fmt(hi)} m</small></figcaption>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Güzergâh boyunca yükseklik: en alçak ${fmt(lo)} metre, en yüksek ${fmt(hi)} metre"><path d="${line} L${W} ${H} L0 ${H} Z" fill="#cfe9da"/><path d="${line}" fill="none" stroke="#0b8a43" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+      <small class="elev-x"><span>başlangıç</span><span>${fmt((e.length - 1) * 0.25, 1)} km</span></small></figure>`;
+  }
+
   function renderDetail() {
     const box = $("detail");
     const l = state.lines.find((x) => x.id === state.selected);
@@ -324,6 +336,7 @@
         <div><span>Tahmini yatırım</span><b>${fmtTL(l.invest)}</b></div>
         <div><span>Yıllık yakıt tasarrufu</span><b>${fmtTL(Math.max(0, l.fuelSaving))}</b></div>
       </div>
+      ${elevSvg(l)}
       <p class="payback">Yakıt tasarrufuyla geri ödeme: <b>${fmtYears(l.payback)}</b></p>
       ${l.air ? `<p class="airnote">Güzergâha ${fmt(l.air.km, 1)} km uzaklıktaki ${esc(l.air.name)} istasyonunda yıllık NO₂ ortalaması ${fmt(l.air.no2, 1)} µg/m³${l.air.no2 > 40 ? "; bu, AB'nin 40 µg/m³ yıllık sınırının üstünde" : ""}. NO₂'nin başlıca kaynağı trafik egzozudur.</p>` : ""}
       <div class="bars">
@@ -349,6 +362,7 @@
       <div class="actions">
         <button type="button" id="btnCompare">${state.compare === l.id ? "Karşılaştırmadan çıkar" : "Karşılaştırmaya sabitle"}</button>
         <button type="button" id="btnCard">Hat kartını indir / paylaş</button>
+        <button type="button" id="btnStory">Hikâye kartı (9:16)</button>
         <button type="button" id="btnLink">Bağlantıyı kopyala</button>
         <button type="button" id="btnMap" class="only-phone">Haritada gör</button>
       </div>
@@ -358,6 +372,7 @@
     box.querySelector(".close").onclick = () => select(null);
     $("btnCompare").onclick = () => { state.compare = state.compare === l.id ? null : l.id; paintMap(); renderDetail(); renderCompare(); };
     $("btnCard").onclick = () => shareCard(l);
+    $("btnStory").onclick = () => shareCard(l, true);
     const setVeh = (v) => { if (v) state.override[l.id] = v; else delete state.override[l.id]; refresh(); };
     $("vehOk").onclick = () => { const v = Math.round(Number($("vehIn").value)); if (v >= 1 && v <= 999) setVeh(v); else $("vehErr").hidden = false; };
     $("vehIn").onkeydown = (e) => { if (e.key === "Enter") $("vehOk").click(); };
@@ -487,9 +502,40 @@
     return c;
   }
 
-  function shareCard(l) {
-    drawCard(l).toBlob((blob) => {
-      const name = `yesil-hat-${l.no}.png`;
+  // Hikâye boyutu (1080x1920): aynı kart, altında yükseklik profili ve site adresi. Üstte ve altta
+  // Instagram'ın kendi düğmeleri için boşluk bırakılır.
+  function drawStory(l) {
+    const W = 1080, H = 1920, TOP = 170, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    if (!g.roundRect) g.roundRect = (x, y, w, h) => g.rect(x, y, w, h);
+    const font = (px, w = 400) => (g.font = `${w} ${px}px system-ui, "Segoe UI", Roboto, sans-serif`);
+    g.fillStyle = "#f5f8f6"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0b8a43"; g.fillRect(0, 0, W, TOP);
+    g.drawImage(drawCard(l), 0, 0, W, 1250, 0, TOP, W, 1250); // kartın alt yazısı hariç
+    let y = TOP + 1262;
+    const e = l.elev;
+    if (e && e.length >= 4) {
+      const box = { x: 70, y, w: W - 140, h: 170 }, lo = Math.min(...e), hi = Math.max(...e), span = Math.max(20, hi - lo);
+      g.fillStyle = "#fff"; g.strokeStyle = "#dfe6e1"; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(box.x, box.y, box.w, box.h, 22); g.fill(); g.stroke();
+      const X = (i) => box.x + 24 + (i / (e.length - 1)) * (box.w - 48), Y = (v) => box.y + 56 + (1 - (v - lo) / span) * (box.h - 76);
+      g.beginPath(); e.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
+      g.strokeStyle = "#0b8a43"; g.lineWidth = 5; g.lineJoin = "round"; g.stroke();
+      g.lineTo(X(e.length - 1), box.y + box.h - 16); g.lineTo(X(0), box.y + box.h - 16); g.closePath(); g.fillStyle = "rgba(11,138,67,.18)"; g.fill();
+      g.fillStyle = "#5d6b63"; font(24); g.fillText(`Yükseklik: en alçak ${fmt(lo)} m · en yüksek ${fmt(hi)} m`, box.x + 24, box.y + 38);
+      y += box.h + 20;
+    }
+    g.fillStyle = "#17231c"; font(40, 700); g.fillText("Senin hattın kaçıncı sırada?", 70, y + 50);
+    const local = !location.hostname || location.hostname === "localhost" || location.hostname.startsWith("127.");
+    g.fillStyle = "#06592b"; font(32, 600); g.fillText(local ? "buftac.github.io/yesil-hat" : location.host + location.pathname.replace(/\/$/, ""), 70, y + 98);
+    g.fillStyle = "#5d6b63"; font(22); g.fillText("Tahmini değerlerdir · Veri: İBB Açık Veri", 70, y + 138);
+    return c;
+  }
+
+  function shareCard(l, story = false) {
+    (story ? drawStory(l) : drawCard(l)).toBlob((blob) => {
+      const name = `yesil-hat-${l.no}${story ? "-hikaye" : ""}.png`;
       const file = new File([blob], name, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] }) && window.matchMedia("(max-width: 860px)").matches) {
         navigator.share({ files: [file], title: "Yeşil Hat", text: `${l.no} hattı ${state.lines.length} hat içinde ${l.rank}. sırada.` }).catch(() => {});
@@ -529,7 +575,9 @@
     renderDetail();
     renderCompare();
     renderDistricts();
+    changed();
   }
+  const changed = () => document.dispatchEvent(new CustomEvent("yesilhat:change")); // ek dosyalar (son durak tablosu) için
 
   let refreshQueued = false;
   function buildControls() {
@@ -553,7 +601,7 @@
 
   function bind() {
     $("topN").max = state.lines.length;
-    $("topN").addEventListener("input", (e) => { state.topN = Number(e.target.value); paintMap(); renderScenario(); renderList(); });
+    $("topN").addEventListener("input", (e) => { state.topN = Number(e.target.value); paintMap(); renderScenario(); renderList(); changed(); });
     $("typeFilter").addEventListener("change", (e) => { state.filter = e.target.value; renderList(); });
     $("search").addEventListener("input", (e) => { state.query = e.target.value; renderList(); });
     const names = [...new Set(state.lines.flatMap((l) => l.ilce))].sort((a, b) => a.localeCompare(b, "tr"));
@@ -631,13 +679,13 @@
       if (found) select(found.id, true, false);
       else if (pinned) { paintMap(); renderCompare(); }
       else if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
-      window.__yesilHatCard = drawCard; // test için
+      window.__yesilHatCard = drawCard; window.__yesilHatStory = drawStory; // test için
       // Ek dosyaların (tur, 3B görünüm, soru kutusu) kullandığı arayüz.
       const defs = [...PARAMS, ...COSTS];
       window.yesilHat = {
-        state, map, select, setDistrict, refresh, plugsFor, fold,
+        state, map, select, setDistrict, refresh, plugsFor, fold, fmt, chargeEff: CHARGE_EFF,
         params: defs.map((d) => ({ key: d.key, label: d.label, unit: d.unit, min: d.min, max: d.max, step: d.step, def: d.def })),
-        setTopN(n) { n = Math.max(1, Math.min(state.lines.length, Math.round(n))); state.topN = n; $("topN").value = n; paintMap(); renderScenario(); renderList(); },
+        setTopN(n) { n = Math.max(1, Math.min(state.lines.length, Math.round(n))); state.topN = n; $("topN").value = n; paintMap(); renderScenario(); renderList(); changed(); },
         setParam(key, value) {
           const d = defs.find((x) => x.key === key);
           if (!d || !isFinite(value)) return false;

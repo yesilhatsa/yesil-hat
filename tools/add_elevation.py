@@ -1,4 +1,4 @@
-"""Yeşil Hat - her hattın ana güzergâhına yokuş bilgisini (km başına tırmanış, metre) ekler.
+"""Yeşil Hat - her hattın ana güzergâhına yokuş bilgisini (km başına tırmanış, metre) ve yükseklik profilini ekler.
 
 Kullanım: python -I tools/add_elevation.py <routes.json>
 Yükseklik verisi: Open Topo Data (SRTM 30 m), anahtar gerektirmez; saniyede en çok 1 istek.
@@ -94,13 +94,18 @@ def main():
     i = 0
     for line, counts in jobs:
         up = down = 0.0
+        best = []
         for n in counts:
+            if n > len(best):
+                best = elev[i:i + n]
             u, d = up_down(elev[i:i + n])
             up += u
             down += d
             i += n
         # Gidiş-dönüşte inilen yer geri tırmanılır: km başına ortalama tırmanış.
         line["climb"] = round((up + down) / 2 / line["km"], 1) if line["km"] else 0
+        # Yükseklik profili: en uzun parçanın 250 m aralıklı yükseklikleri (metre, tam sayı).
+        line["elev"] = [round(e) for e in best]
     data["elevation_source"] = "Open Topo Data (SRTM 30 m)"
     json.dump(data, open(path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     vals = sorted(l["climb"] for l in data["lines"])
