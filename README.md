@@ -1,7 +1,7 @@
 # Yeşil Hat
 
 İstanbul'un minibüs ve taksi dolmuş hatlarını elektrikliye geçiş önceliğine göre sıralayan harita.
-Canlı site: https://buftac.github.io/yesil-hat/
+Canlı site: https://yesilhatsa.github.io/yesil-hat/
 
 Bu bir öğrenci projesidir; sonuçlar tahmindir. Varsayımların ve kaynakların tamamı sitede
 "Varsayımlar ve puanlama" bölümünde yazılıdır.

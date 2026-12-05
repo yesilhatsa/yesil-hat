@@ -138,7 +138,7 @@
   }
   const VOTE = `<div class="vote">Halk oylaması<b>14 Aralık 10:00 – 15 Aralık 12:00</b></div>`;
   function endCard(t0, extra = VOTE) {
-    full(t0, null, `<div class="lg"></div><h1>Yeşil Hat</h1><h2>Hangi hat önce elektriklensin?</h2><div class="pill">buftac.github.io/yesil-hat</div>${extra}<div class="tiny">Veri: İBB Açık Veri · Sonuçlar tahmindir</div>`);
+    full(t0, null, `<div class="lg"></div><h1>Yeşil Hat</h1><h2>Hangi hat önce elektriklensin?</h2><div class="pill">yesilhatsa.github.io/yesil-hat</div>${extra}<div class="tiny">Veri: İBB Açık Veri · Sonuçlar tahmindir</div>`);
     return t0 + 3.2;
   }
   function mapOnly(on) {
@@ -256,8 +256,8 @@
       cap(4.3, `İstanbul'un ${S.lines.length} minibüs ve dolmuş hattını sıraladık.`, "Hangisi önce elektriklensin?");
       cam(4.3, 9.6, 41.03, 29.03, 9.9);
       tween(5.0, 8.6, (p) => { const n = Math.max(20, Math.round(20 + p * 60)); if (n !== S.topN) api.setTopN(n); }, (x) => x);
-      cap(7.4, "Haritayı aç, kendi hattına bak.", "buftac.github.io/yesil-hat");
-      full(9.6, null, `<div class="lg"></div><h1>Yeşil Hat</h1><h2>Hangi hat önce elektriklensin?</h2><div class="vote" style="margin-top:34px;font-size:19px">Halk oylaması<b style="font-size:25px">14 Aralık 10:00 –<br>15 Aralık 12:00</b></div><div class="mid" style="margin-top:30px;font-size:27px">Oyunu Yeşil Hat'a ver</div><div class="pill" style="margin-top:22px">buftac.github.io/yesil-hat</div><div class="tiny">Enerjisa + EduCat İklim Değişikliği Hackathonu</div>`);
+      cap(7.4, "Haritayı aç, kendi hattına bak.", "yesilhatsa.github.io/yesil-hat");
+      full(9.6, null, `<div class="lg"></div><h1>Yeşil Hat</h1><h2>Hangi hat önce elektriklensin?</h2><div class="vote" style="margin-top:34px;font-size:19px">Halk oylaması<b style="font-size:25px">14 Aralık 10:00 –<br>15 Aralık 12:00</b></div><div class="mid" style="margin-top:30px;font-size:27px">Oyunu Yeşil Hat'a ver</div><div class="pill" style="margin-top:22px">yesilhatsa.github.io/yesil-hat</div><div class="tiny">Enerjisa + EduCat İklim Değişikliği Hackathonu</div>`);
       return 14.5;
     },
     "5f"(team) { return VIDEOS[5](team, true); },

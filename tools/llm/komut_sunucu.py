@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 LORA = sys.argv[1] if len(sys.argv) > 1 else "D:/AI/library/llm/yesil-hat-komut/lora"
 PORT = 8770
-IZINLI = {"http://127.0.0.1:8765", "http://localhost:8765", "https://buftac.github.io"}  # siteyi açan adresler
+IZINLI = {"http://127.0.0.1:8765", "http://localhost:8765", "https://yesilhatsa.github.io"}  # siteyi açan adresler
 SISTEM = (HERE / "komut" / "sistem.txt").read_text(encoding="utf-8")
 
 sys.stdout.reconfigure(encoding="utf-8")

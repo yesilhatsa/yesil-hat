@@ -528,7 +528,7 @@
     }
     g.fillStyle = "#17231c"; font(40, 700); g.fillText("Senin hattın kaçıncı sırada?", 70, y + 50);
     const local = !location.hostname || location.hostname === "localhost" || location.hostname.startsWith("127.");
-    g.fillStyle = "#06592b"; font(32, 600); g.fillText(local ? "buftac.github.io/yesil-hat" : location.host + location.pathname.replace(/\/$/, ""), 70, y + 98);
+    g.fillStyle = "#06592b"; font(32, 600); g.fillText(local ? "yesilhatsa.github.io/yesil-hat" : location.host + location.pathname.replace(/\/$/, ""), 70, y + 98);
     g.fillStyle = "#5d6b63"; font(22); g.fillText("Tahmini değerlerdir · Veri: İBB Açık Veri", 70, y + 138);
     return c;
   }
