@@ -16,7 +16,7 @@
     { target: () => [$(".mapwrap")], title: "Harita", text: "Yeşil çizgiler senaryoya giren, yani elektrikli olacak hatlar. Turuncu noktalar şarj istasyonu kurulacak son duraklar." },
     { target: () => [$(".scenario")], need: { topN: 40 }, title: "Kaç hat elektrikli olsun?", text: "Kaydırıcıyla kaç hattın elektrikli olacağını seçersin. Şimdi 40 yaptık: harita ve aşağıdaki kutular, önlenecek karbondioksit (CO₂), şarj noktası ve maliyetle birlikte değişti." },
     { target: () => [$("#detail h2"), $("#detail .sub"), $("#detail .bars")], need: { first: true }, title: "Hat kartı", text: "Birinci sıradaki hattı açtık. Kartta hattın sırası ve 100 üzerinden puanı var. Üç çubuk puanın nereden geldiğini gösterir: şarj uyumu, ortak son durak ve karbon etkisi." },
-    { target: () => [$("#detail .actions")], need: { first: true }, title: "Kartın düğmeleri", text: "Bir hattı başka bir hatla karşılaştırabilir, hat kartını resim olarak indirip paylaşabilir ya da bağlantısını kopyalayıp gönderebilirsin." },
+    { target: () => [$("#detail .actions")], need: { first: true }, title: "Kartın düğmeleri", text: "Bir hattı başka hatlarla (en çok beş hat) karşılaştırabilir, hat kartını resim olarak indirip paylaşabilir ya da bağlantısını kopyalayıp gönderebilirsin." },
     { target: () => [assumptions()], title: "Varsayımlar ve puanlama", text: "Buradaki her varsayımı kendin değiştirebilirsin; sıralama hemen yenilenir. Sayılar bir öğrenci projesinin tahminleridir." },
   ];
 

@@ -36,7 +36,7 @@
   <aside class="panel" id="panel">
     <section class="card welcome" id="welcome" hidden>
       <p>Bu harita, İstanbul'un <span class="n-lines">174</span> minibüs ve dolmuş hattını hangisinin önce elektrikliye geçmesi gerektiğine göre sıralıyor.</p>
-      <p>Kendi hattını bulabilir, kaydırıcıyla kaç hattın elektrikli olacağını seçebilir, iki hattı karşılaştırabilirsin.</p>
+      <p>Kendi hattını bulabilir, kaydırıcıyla kaç hattın elektrikli olacağını seçebilir, en çok beş hattı yan yana karşılaştırabilirsin.</p>
       <p>Sayılar bir öğrenci projesinin tahminleridir.</p>
       <button type="button" id="welcomeTour" class="tour-start" hidden>Turu başlat</button>
       <button type="button" id="welcomeOk">Anladım</button>
@@ -55,6 +55,21 @@
       <div class="scenario-out" id="scenarioOut"></div>
       <p class="note" id="scenarioNote"></p>
     </section>
+
+    <details class="card assumptions" id="grafikCard" hidden>
+      <summary>Grafikler</summary>
+      <h3>Senaryo büyüdükçe ne değişiyor?</h3>
+      <p class="note">Yatay eksen, sıralamanın başından kaç hattın elektrikli olduğudur. Nokta şu anki senaryoyu gösterir. Grafiğin üstünde gezinince o hat sayısındaki değer okunur; tıklayınca senaryo o sayıya geçer. Hepsi tahmindir.</p>
+      <div class="g-sen" id="gSen"></div>
+      <details class="g-tbl"><summary>Tablo olarak göster</summary><div class="durak-wrap"><table class="cmp g-table" id="gSenTable"></table></div></details>
+      <h3>En yüksek 10 hat</h3>
+      <label class="g-pick" for="gMetric">Gösterge <select id="gMetric"></select></label>
+      <ol class="g-bars" id="gTop"></ol>
+      <p class="note">Bir satıra tıklayınca o hat açılır.</p>
+      <h3>İlçelere göre önlenecek CO₂ <small>(ton/yıl, ilk 10)</small></h3>
+      <ol class="g-bars" id="gIlce"></ol>
+      <p class="note">O ilçeden geçen bütün hatlar elektrikli olursa. Bir hat geçtiği her ilçede sayılır. Bir satıra tıklayınca liste ve harita o ilçeye geçer.</p>
+    </details>
 
     <section class="card" id="detail" hidden></section>
     <section class="card" id="compare" hidden></section>
@@ -153,6 +168,7 @@
 <script src="view3d.js" defer></script>
 <script src="ask.js" defer></script>
 <script src="plan.js" defer></script>
+<script src="charts.js" defer></script>
 <script src="app.js"></script>
 </body>
 </html>

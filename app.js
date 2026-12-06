@@ -43,8 +43,30 @@
     { key: "wCarbon", label: "Karbon etkisi", def: 35 },
   ];
 
-  const state = { p: {}, lines: [], terminals: [], fleet: {}, ranked: [], selected: null, compare: null, topN: 20, filter: "all", ilce: "all", query: "", override: {} };
+  const state = { p: {}, lines: [], terminals: [], fleet: {}, ranked: [], selected: null, cmp: [], topN: 20, filter: "all", ilce: "all", query: "", override: {} };
   [...PARAMS, ...COSTS, ...WEIGHTS].forEach((d) => (state.p[d.key] = d.def));
+
+  // Karşılaştırma: en çok 4 hat sabitlenir, seçili hat beşinci sütun olur. Renk hatta bağlıdır; bir hat
+  // çıkarılınca kalanların rengi değişmez. Seçili hat haritadaki gibi turuncudur.
+  const CMP_MAX = 4;
+  const CMP_COLORS = ["#257de0", "#ec4647", "#6a4ce2", "#ee7fac"], SEL_COLOR = "#e08a00";
+  const cmpSlot = new Map(); // hat kimliği -> renk sırası
+  function pin(id) {
+    if (state.cmp.includes(id)) return true;
+    if (state.cmp.length >= CMP_MAX) return false;
+    const used = new Set(cmpSlot.values());
+    let k = 0;
+    while (used.has(k)) k++;
+    cmpSlot.set(id, k); state.cmp.push(id);
+    return true;
+  }
+  function unpin(id) { state.cmp = state.cmp.filter((x) => x !== id); cmpSlot.delete(id); }
+  const cmpColor = (id) => CMP_COLORS[cmpSlot.get(id)];
+  // Eski tek hatlı arayüz (soru kutusu ve video betikleri kullanır): ilk sabitlenen hat.
+  Object.defineProperty(state, "compare", {
+    get: () => state.cmp[0] || null,
+    set: (id) => { state.cmp = []; cmpSlot.clear(); if (id) pin(id); },
+  });
 
   const $ = (id) => document.getElementById(id);
   const fmt = (n, d = 0) => n.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -204,8 +226,8 @@
     for (const l of state.lines) {
       const on = chosen.has(l.id);
       const sel = state.selected === l.id;
-      const cmp = state.compare === l.id && !sel;
-      l.layer.setStyle({ color: sel ? "#e08a00" : cmp ? "#1d6fd6" : on ? "#0b8a43" : "#5f7d6c", weight: sel || cmp ? 5 : on ? 3.2 : 1.6, opacity: sel || cmp ? 1 : on ? 0.95 : 0.5 });
+      const cmp = !sel && state.cmp.includes(l.id);
+      l.layer.setStyle({ color: sel ? SEL_COLOR : cmp ? cmpColor(l.id) : on ? "#0b8a43" : "#5f7d6c", weight: sel || cmp ? 5 : on ? 3.2 : 1.6, opacity: sel || cmp ? 1 : on ? 0.95 : 0.5 });
       if (on || sel || cmp) l.layer.bringToFront();
       if (on) l.terminals.forEach((t) => terms.add(t));
     }
@@ -281,9 +303,13 @@
       <p class="ai-note${changed ? " changed" : ""}">Bu metni ekibin ince ayar yaptığı bir yapay zekâ modeli yazdı; hatalı olabilir. ${note}</p></div>`;
   }
 
+  const kiyasQuery = (l) => {
+    const nos = state.cmp.filter((id) => id !== l.id).map((id) => state.lines.find((x) => x.id === id)).filter(Boolean).map((x) => encodeURIComponent(x.no));
+    return nos.length ? "&kiyas=" + nos.join(",") : "";
+  };
   // Hattı açan bağlantıyı panoya kopyalar; pano yoksa bağlantıyı gösterir.
   function copyLink(l) {
-    const url = location.origin + location.pathname + "?hat=" + encodeURIComponent(l.no);
+    const url = location.origin + location.pathname + "?hat=" + encodeURIComponent(l.no) + kiyasQuery(l);
     const btn = $("btnLink"), out = $("linkOut");
     const done = () => { btn.textContent = "Kopyalandı"; setTimeout(() => { if (btn.isConnected) btn.textContent = "Bağlantıyı kopyala"; }, 1800); };
     const fallback = () => {
@@ -360,7 +386,7 @@
         <small id="vehErr" hidden>1 ile 999 arasında bir tam sayı gir.</small>
       </div>
       <div class="actions">
-        <button type="button" id="btnCompare">${state.compare === l.id ? "Karşılaştırmadan çıkar" : "Karşılaştırmaya sabitle"}</button>
+        <button type="button" id="btnCompare"${!state.cmp.includes(l.id) && state.cmp.length >= CMP_MAX ? " disabled" : ""}>${state.cmp.includes(l.id) ? "Karşılaştırmadan çıkar" : state.cmp.length >= CMP_MAX ? "Karşılaştırma dolu (4 hat)" : "Karşılaştırmaya ekle"}</button>
         <button type="button" id="btnCard">Hat kartını indir / paylaş</button>
         <button type="button" id="btnStory">Hikâye kartı (9:16)</button>
         <button type="button" id="btnLink">Bağlantıyı kopyala</button>
@@ -370,7 +396,7 @@
     $("btnLink").onclick = () => copyLink(l);
     $("btnMap").onclick = () => $("map").scrollIntoView({ behavior: "smooth", block: "center" });
     box.querySelector(".close").onclick = () => select(null);
-    $("btnCompare").onclick = () => { state.compare = state.compare === l.id ? null : l.id; paintMap(); renderDetail(); renderCompare(); };
+    $("btnCompare").onclick = () => { if (state.cmp.includes(l.id)) unpin(l.id); else pin(l.id); paintMap(); renderDetail(); renderCompare(); };
     $("btnCard").onclick = () => shareCard(l);
     $("btnStory").onclick = () => shareCard(l, true);
     const setVeh = (v) => { if (v) state.override[l.id] = v; else delete state.override[l.id]; refresh(); };
@@ -412,36 +438,67 @@
     out.innerHTML = hits.map((l) => `<li data-id="${esc(l.id)}" tabindex="0"><b>${esc(l.no)}</b> ${esc(l.name)}<small>${l.rank}. sırada · ${esc(l.ilce.join(", "))}</small></li>`).join("") || "<li class=\"none\">Bu adla bir minibüs ya da dolmuş hattı bulunamadı.</li>";
   }
 
+  // [etiket, değer, biçim, büyük olan mı iyi (null: iyi-kötü yok)]
+  const CMP_ROWS = [
+    ["Öncelik sırası", (l) => l.rank, (v) => fmt(v), false],
+    ["Puan", (l) => l.score, (v) => fmt(v), true],
+    ["Şarj uyumu", (l) => l.sCharge, (v) => fmt(v), true],
+    ["Ortak son durak", (l) => l.sShare, (v) => fmt(v), true],
+    ["Karbon etkisi", (l) => l.sCarbon, (v) => fmt(v), true],
+    ["Hat uzunluğu", (l) => l.km, (v) => fmt(v, 1) + " km", null],
+    ["Km başına tırmanış", (l) => l.climbUsed, (v) => fmt(v, 1) + " m", false],
+    ["Tahmini araç", (l) => l.vehicles, (v) => fmt(v), null],
+    ["Önlenecek CO₂ (yıl)", (l) => l.saved, (v) => fmt(v) + " ton", true],
+    ["Tahmini yatırım", (l) => l.invest, (v) => fmtTL(v), false],
+    ["Geri ödeme", (l) => l.payback, (v) => fmtYears(v), false],
+  ];
+
+  // Karşılaştırılan hatlar: sabitlenenler, sonra (sabit değilse) seçili hat.
+  function compareLines() {
+    const out = state.cmp.map((id) => state.lines.find((x) => x.id === id)).filter(Boolean).map((l) => ({ l, color: cmpColor(l.id), pinned: true }));
+    const b = state.lines.find((x) => x.id === state.selected);
+    if (b && !state.cmp.includes(b.id)) out.push({ l: b, color: SEL_COLOR, pinned: false });
+    return out;
+  }
+
   function renderCompare() {
     const box = $("compare");
-    const a = state.lines.find((x) => x.id === state.compare);
-    const b = state.lines.find((x) => x.id === state.selected);
-    if (!a) { box.hidden = true; return; }
+    const cols = compareLines();
+    if (!state.cmp.length) { box.hidden = true; return; }
     box.hidden = false;
     const head = `<button class="close" type="button" aria-label="Karşılaştırmayı kapat">×</button><h2>Karşılaştırma</h2>`;
-    if (!b || b.id === a.id) {
-      box.innerHTML = `${head}<p class="note"><b>${esc(a.no)}</b> sabitlendi. Karşılaştırmak için listeden ya da haritadan ikinci bir hat seç.</p>`;
+    const room = CMP_MAX - state.cmp.length;
+    const hint = room > 0 ? `Listeden ya da haritadan başka bir hat seçip "Karşılaştırmaya ekle" dersen o da tabloya girer (${room} yer daha var).` : "En çok 4 hat sabitlenir; yenisini eklemek için birini çıkar.";
+    if (cols.length < 2) {
+      box.innerHTML = `${head}<p class="note"><b>${esc(cols[0].l.no)}</b> sabitlendi. Karşılaştırmak için listeden ya da haritadan ikinci bir hat seç.</p>`;
     } else {
-      // [etiket, değer, biçim, büyük olan mı iyi (null: iyi-kötü yok)]
-      const rows = [
-        ["Öncelik sırası", (l) => l.rank, (v) => fmt(v), false],
-        ["Puan", (l) => l.score, (v) => fmt(v), true],
-        ["Şarj uyumu", (l) => l.sCharge, (v) => fmt(v), true],
-        ["Ortak son durak", (l) => l.sShare, (v) => fmt(v), true],
-        ["Karbon etkisi", (l) => l.sCarbon, (v) => fmt(v), true],
-        ["Hat uzunluğu", (l) => l.km, (v) => fmt(v, 1) + " km", null],
-        ["Km başına tırmanış", (l) => l.climbUsed, (v) => fmt(v, 1) + " m", false],
-        ["Tahmini araç", (l) => l.vehicles, (v) => fmt(v), null],
-        ["Önlenecek CO₂ (yıl)", (l) => l.saved, (v) => fmt(v) + " ton", true],
-        ["Tahmini yatırım", (l) => l.invest, (v) => fmtTL(v), false],
-        ["Geri ödeme", (l) => l.payback, (v) => fmtYears(v), false],
-      ];
-      box.innerHTML = `${head}<table class="cmp"><thead><tr><th></th><th class="ca">${esc(a.no)}</th><th class="cb">${esc(b.no)}</th></tr></thead><tbody>${rows.map(([label, get, show, hi]) => {
-        const va = get(a), vb = get(b);
-        const wa = hi !== null && va !== vb && (hi ? va > vb : va < vb), wb = hi !== null && va !== vb && !wa;
-        return `<tr><td>${label}</td><td class="${wa ? "win" : ""}">${show(va)}</td><td class="${wb ? "win" : ""}">${show(vb)}</td></tr>`;
-      }).join("")}</tbody></table>
-      <p class="note">${esc(a.no)}: ${esc(a.name)}<br>${esc(b.no)}: ${esc(b.name)}<br>Yeşil yazılan değer o satırda daha iyi olandır.</p>`;
+      const sw = (c) => `<i class="cmp-sw" style="background:${c.color}"></i>`;
+      // Bir satırda en iyi değer: hepsi aynıysa işaretlenmez.
+      const best = (get, hi) => {
+        const vs = cols.map((c) => get(c.l));
+        if (hi === null || vs.every((v) => v === vs[0])) return null;
+        return hi ? Math.max(...vs) : Math.min(...vs);
+      };
+      const table = `<div class="cmp-wrap"><table class="cmp cmp-n"><thead><tr><th></th>${cols.map((c) =>
+        `<th>${sw(c)}${esc(c.l.no)}${c.pinned ? `<button type="button" class="cmp-x" data-id="${esc(c.l.id)}" aria-label="${esc(c.l.no)} hattını karşılaştırmadan çıkar">×</button>` : `<small>seçili</small>`}</th>`).join("")}</tr></thead><tbody>${CMP_ROWS.map(([label, get, show, hi]) => {
+          const top = best(get, hi);
+          return `<tr><td>${label}</td>${cols.map((c) => `<td class="${top !== null && get(c.l) === top ? "win" : ""}">${show(get(c.l))}</td>`).join("")}</tr>`;
+        }).join("")}</tbody></table></div>`;
+      // Grafik: her gösterge kendi ölçeğinde; çubuk o göstergedeki en büyük değere göre çizilir.
+      const chart = CMP_ROWS.map(([label, get, show]) => {
+        const vs = cols.map((c) => get(c.l)), max = Math.max(...vs.filter(isFinite), 0) || 1;
+        return `<div class="cmp-m"><h4>${label}</h4>${cols.map((c, i) => {
+          const v = vs[i], w = isFinite(v) ? Math.max(0, (v / max) * 100) : 0;
+          return `<div class="cmp-r" title="${esc(c.l.no)} · ${label}: ${esc(show(v))}"><span class="cmp-no">${esc(c.l.no)}</span><span class="cmp-track"><i style="width:${w.toFixed(1)}%;background:${c.color}"></i></span><b>${show(v)}</b></div>`;
+        }).join("")}</div>`;
+      }).join("");
+      box.innerHTML = `${head}${table}
+      <p class="note">Yeşil yazılan değer o satırda en iyi olandır. ${hint}</p>
+      <ul class="cmp-legend">${cols.map((c) => `<li>${sw(c)}<b>${esc(c.l.no)}</b> ${esc(c.l.name)}</li>`).join("")}</ul>
+      <h3>Grafik</h3>
+      <div class="cmp-chart" role="img" aria-label="Karşılaştırılan hatların göstergeleri çubuk grafik olarak; aynı değerler yukarıdaki tabloda da var">${chart}</div>
+      <p class="note">Her göstergenin ölçeği ayrıdır: çubuk, o göstergede en yüksek değere sahip hatta tam uzunluktadır. Sırada ve geri ödemede kısa çubuk daha iyidir.</p>`;
+      box.querySelectorAll(".cmp-x").forEach((x) => (x.onclick = () => { unpin(x.dataset.id); paintMap(); renderDetail(); renderCompare(); }));
     }
     box.querySelector(".close").onclick = () => { state.compare = null; paintMap(); renderDetail(); renderCompare(); };
   }
@@ -554,9 +611,8 @@
     if (l) {
       l.variants.filter((v) => !v.main).forEach((v) => L.polyline(v.paths, { renderer, weight: 2, color: "#e08a00", opacity: 0.45, dashArray: "4 5", interactive: false }).addTo(variantLayer));
       if (pan) {
-        const other = state.lines.find((x) => x.id === state.compare && x.id !== l.id);
         const bounds = l.layer.getBounds();
-        if (other) bounds.extend(other.layer.getBounds()); // karşılaştırılan hat da görünsün
+        state.lines.forEach((x) => { if (x.id !== l.id && state.cmp.includes(x.id)) bounds.extend(x.layer.getBounds()); }); // karşılaştırılan hatlar da görünsün
         map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate });
       }
     }
@@ -673,9 +729,9 @@
       const ilce = qs.get("ilce"); // ?ilce=Kadıköy
       const ilceName = ilce && state.lines.flatMap((l) => l.ilce).find((d) => fold(d) === fold(ilce));
       if (ilceName) setDistrict(ilceName, false);
-      const kiyas = qs.get("kiyas"); // ?hat=C50&kiyas=A31 iki hattı karşılaştırır
-      const pinned = byNo(kiyas);
-      if (pinned) state.compare = pinned.id;
+      // ?hat=C50&kiyas=A31 iki hattı, ?hat=C50&kiyas=A31,B12 daha fazlasını karşılaştırır (en çok 4 sabit hat)
+      (qs.get("kiyas") || "").split(",").map((v) => byNo(v.trim())).filter(Boolean).forEach((l) => pin(l.id));
+      const pinned = state.cmp.length > 0;
       if (found) select(found.id, true, false);
       else if (pinned) { paintMap(); renderCompare(); }
       else if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
@@ -683,7 +739,7 @@
       // Ek dosyaların (tur, 3B görünüm, soru kutusu) kullandığı arayüz.
       const defs = [...PARAMS, ...COSTS];
       window.yesilHat = {
-        state, map, select, setDistrict, refresh, plugsFor, fold, fmt, chargeEff: CHARGE_EFF,
+        state, map, select, setDistrict, refresh, plugsFor, fold, fmt, fmtTL, fmtYears, chargeEff: CHARGE_EFF, pin, unpin,
         params: defs.map((d) => ({ key: d.key, label: d.label, unit: d.unit, min: d.min, max: d.max, step: d.step, def: d.def })),
         setTopN(n) { n = Math.max(1, Math.min(state.lines.length, Math.round(n))); state.topN = n; $("topN").value = n; paintMap(); renderScenario(); renderList(); changed(); },
         setParam(key, value) {
