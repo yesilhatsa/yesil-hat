@@ -79,5 +79,5 @@ Kaynaklar Bakanlığı, TÜİK, EPA. Ayrıntılı liste sitededir.
 
 ## Grafikler ve çoklu karşılaştırma (charts.js)
 
-- **Grafikler kartı:** senaryo kartındaki altı sayının (CO₂, dizel, araç, şarj noktası, yatırım, geri ödeme) hat sayısına göre eğrisi; seçilen göstergede en yüksek 10 hat; ilçelere göre önlenecek CO₂. Grafiğe tıklayınca senaryo o hat sayısına geçer. `?grafik=1` kartı açık getirir. Her grafiğin tablo karşılığı vardır.
+- **Grafikler kartı:** senaryo kartındaki altı sayının (CO₂, dizel, araç, şarj noktası, yatırım, geri ödeme) hat sayısına göre eğrisi; seçilen göstergede en yüksek 10 hat; ilçelere göre önlenecek CO₂. Grafiğe tıklayınca senaryo o hat sayısına geçer. Kart açık gelir. Her grafiğin tablo karşılığı vardır.
 - **Çoklu karşılaştırma:** hat kartındaki "Karşılaştırmaya ekle" ile en çok 4 hat sabitlenir; seçili hat beşinci sütun olur. Tablo ve çubuk grafik birlikte gösterilir. Bağlantı: `?hat=C50&kiyas=A31,D11`.
