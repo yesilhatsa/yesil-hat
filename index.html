@@ -17,7 +17,6 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="tour.css">
-<link rel="stylesheet" href="view3d.css">
 </head>
 <body>
 <header class="top">
@@ -150,7 +149,6 @@
 
   <div class="mapwrap">
     <div id="map" role="region" aria-label="İstanbul minibüs ve dolmuş hatları haritası"></div>
-    <button type="button" id="btn3d" class="btn-3d">3B görünüm</button>
     <div class="yil-box" id="yilBox" hidden aria-live="off"></div>
     <label class="air-toggle"><input type="checkbox" id="airToggle" disabled> Hava kalitesi (NO₂)</label>
     <div class="legend">
@@ -165,7 +163,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="tour.js" defer></script>
-<script src="view3d.js" defer></script>
+<script src="mapanim.js" defer></script>
 <script src="ask.js" defer></script>
 <script src="plan.js" defer></script>
 <script src="charts.js" defer></script>

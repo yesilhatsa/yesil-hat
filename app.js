@@ -736,7 +736,7 @@
       else if (pinned) { paintMap(); renderCompare(); }
       else if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
       window.__yesilHatCard = drawCard; window.__yesilHatStory = drawStory; // test için
-      // Ek dosyaların (tur, 3B görünüm, soru kutusu) kullandığı arayüz.
+      // Ek dosyaların (tur, harita animasyonu, soru kutusu, grafikler) kullandığı arayüz.
       const defs = [...PARAMS, ...COSTS];
       window.yesilHat = {
         state, map, select, setDistrict, refresh, plugsFor, fold, fmt, fmtTL, fmtYears, chargeEff: CHARGE_EFF, pin, unpin,
