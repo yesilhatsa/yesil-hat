@@ -96,3 +96,11 @@ Site **Basit** görünümde açılır: arama kutusu, harita, hat sonucu (sıra, 
 `mapanim.js` senaryodaki hatların üzerinde gidip gelen noktaları çizer (süs amaçlıdır, gerçek araç konumu değildir); `?anim=0` kapatır. 3B görünüm kaldırılmıştır.
 
 Denemeler: `tools/chk_basit.mjs` (görünümler ve gösteri), `tools/chk_grafik.mjs` (grafikler ve karşılaştırma), `tools/chk_halk.mjs` (telefonda sayfa uzunluğu, yazı boyu, dokunma hedefleri).
+
+## Sunum modu (sunum.js)
+
+`?sunum=1` haritayı tam ekran yapar ve solda büyük yazılı bir sahne kartı açar. Sekiz sahne vardır: kapak, sorun, hepsi elektrikli olsa (sayaç), önce hangisi (ilk 20 hat), nasıl sıraladık, birinci hat, yıl yıl, QR kod. Sayılar sitenin hesabından canlı okunur.
+
+Tuşlar: sağ ok / boşluk / PageDown ileri, sol ok / PageUp geri, 1-8 sahneye git, F tam ekran, Esc çıkış. Harita karoları internet ister; internet yoksa hatlar yine çizilir ama altlık harita gelmez.
+
+`qr.svg` sitenin QR kodudur; `tools/make_qr.py` üretir ve okutarak denetler (bu depoda yalnızca çıktısı vardır). Deneme: `tools/chk_sunum.mjs`.

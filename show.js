@@ -72,7 +72,7 @@
     let seen = false;
     try { seen = localStorage.getItem(KEY) === "1"; } catch (e) { /* depolama yok */ }
     const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const blocked = qs.get("show") === "0" || qs.get("anim") === "0" || qs.has("hat") || qs.has("kiyas") || qs.has("n") || qs.get("tur") === "1" || qs.get("grafik") === "1" || calm || navigator.webdriver;
+    const blocked = qs.get("show") === "0" || qs.get("anim") === "0" || qs.has("hat") || qs.has("kiyas") || qs.has("n") || qs.get("tur") === "1" || qs.get("grafik") === "1" || qs.get("sunum") === "1" || calm || navigator.webdriver;
     if (qs.get("show") === "1" || (!seen && !blocked)) play();
   });
 })();

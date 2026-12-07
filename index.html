@@ -19,6 +19,7 @@
   var q = new URLSearchParams(location.search), m = q.get("mod"), s = null;
   try { s = localStorage.getItem("yesilHat.mod"); } catch (e) {}
   if (m !== "basit" && m !== "ayrinti") m = (q.has("kiyas") || q.has("n") || q.has("ilce") || q.get("grafik") === "1" || q.get("tur") === "1" || q.get("hava") === "1" || s === "ayrinti") ? "ayrinti" : "basit";
+  if (q.get("sunum") === "1") { m = "ayrinti"; document.documentElement.classList.add("mod-sunum"); } // sunum modu: sunum.js
   document.documentElement.classList.add("mod-" + m);
 })();
 </script>
@@ -155,7 +156,7 @@
     </details>
 
     <footer class="foot">
-      Veri: <a href="https://data.ibb.gov.tr" target="_blank" rel="noopener">İBB Açık Veri Portalı</a> (minibüs ve taksi dolmuş hatları, çalışma ruhsatı sayıları). Bu bir öğrenci projesidir; sonuçlar tahminidir.
+      Veri: <a href="https://data.ibb.gov.tr" target="_blank" rel="noopener">İBB Açık Veri Portalı</a> (minibüs ve taksi dolmuş hatları, çalışma ruhsatı sayıları). Bu bir öğrenci projesidir; sonuçlar tahminidir. <a href="?sunum=1" class="only-ayrinti">Sunum modu</a>
     </footer>
   </aside>
 
@@ -182,6 +183,7 @@
 <script src="plan.js" defer></script>
 <script src="charts.js" defer></script>
 <script src="show.js" defer></script>
+<script src="sunum.js" defer></script>
 <script src="app.js"></script>
 </body>
 </html>
