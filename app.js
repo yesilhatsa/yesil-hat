@@ -277,11 +277,23 @@
 
   function renderList() {
     const q = fold(state.query.trim());
-    const rows = state.ranked.filter((l) => (state.filter === "all" || l.type === state.filter) && (state.ilce === "all" || l.ilce.includes(state.ilce)) && (!q || l.key.includes(q)));
+    const rows = isBasit() ? state.ranked.slice(0, 10) // Basit görünüm: süzgeçler gizli, yalnızca ilk 10 hat
+      : state.ranked.filter((l) => (state.filter === "all" || l.type === state.filter) && (state.ilce === "all" || l.ilce.includes(state.ilce)) && (!q || l.key.includes(q)));
     $("list").innerHTML = rows.map((l) => `<li data-id="${esc(l.id)}" class="${l.id === state.selected ? "active" : ""}" tabindex="0">
         <span class="rank">${l.rank}</span>
         <span class="nm"><span class="${l.rank <= state.topN ? "in" : ""}">${esc(l.no)} · ${esc(l.name)}</span><small>${TYPE_LABEL[l.type]} · ${fmt(l.km, 1)} km · ~${fmt(l.vehicles)} araç</small></span>
         <span class="score">${fmt(l.score)}</span></li>`).join("") || '<li style="grid-template-columns:1fr;cursor:default">Sonuç yok.</li>';
+  }
+
+  // Görünüm: Basit (arama, harita, hat sonucu, ilk 10 hat) ya da Ayrıntılı (her şey). Sınıfı index.html'deki küçük betik koyar.
+  const root = document.documentElement;
+  const isBasit = () => root.classList.contains("mod-basit");
+  function setMode(m, save = true) {
+    m = m === "ayrinti" ? "ayrinti" : "basit";
+    root.classList.toggle("mod-basit", m === "basit");
+    root.classList.toggle("mod-ayrinti", m === "ayrinti");
+    if (save) { try { localStorage.setItem("yesilHat.mod", m); } catch (e) { /* depolama yok */ } }
+    if (state.ranked) { renderList(); if (map) map.invalidateSize(); changed(); }
   }
 
   const VERDICT = {
@@ -339,6 +351,28 @@
       <small class="elev-x"><span>başlangıç</span><span>${fmt((e.length - 1) * 0.25, 1)} km</span></small></figure>`;
   }
 
+  // Basit görünümdeki hat sonucu: sıra, tek cümle, otomobil karşılığı, paylaşma düğmeleri.
+  function ozet(l) {
+    const N = state.lines.length, url = location.origin + location.pathname + "?hat=" + encodeURIComponent(l.no);
+    const where = l.rank <= 20 ? "İlk 20 hat arasında: önce elektrikli olması gerekenlerden." : l.rank <= N / 2 ? "Sıralamanın ilk yarısında." : "Sıralamanın ikinci yarısında: önce başka hatların geçmesi daha çok işe yarar.";
+    const cars = Math.max(1, Math.round(l.saved / CAR_TON_CO2_PER_YEAR));
+    const gain = l.saved > 0
+      ? `Bu hat elektrikli olursa yılda yaklaşık <b>${fmt(l.saved)} ton CO₂</b> (karbondioksit) önlenir. Bu, yaklaşık <b>${fmt(cars)} otomobilin</b> bir yılda çıkardığı kadardır.`
+      : "Seçili ayarlarla bu hatta CO₂ kazancı çıkmıyor.";
+    const wa = "https://wa.me/?text=" + encodeURIComponent(`${l.no} ${l.name} hattı, elektrikliye geçişte ${N} hat içinde ${l.rank}. sırada. Senin hattın kaçıncı? ${url}`);
+    return `<div class="ozet only-basit">
+        <p class="ozet-sira"><b>${l.rank}.</b> <span>sırada<small>${N} hat içinde</small></span></p>
+        <p class="ozet-yer">${where}</p>
+        <p class="ozet-yazi">${gain}</p>
+        <p class="ozet-not">Elektrikli minibüsün egzozu yoktur; sokağa duman bırakmaz. Sayılar bir öğrenci projesinin tahminidir.</p>
+        <div class="ozet-btn">
+          <a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp'ta paylaş</a>
+          <button type="button" id="btnCardB">Hat kartını indir</button>
+          <button type="button" id="btnAyrinti">Ayrıntıları gör</button>
+        </div>
+      </div>`;
+  }
+
   function renderDetail() {
     const box = $("detail");
     const l = state.lines.find((x) => x.id === state.selected);
@@ -346,6 +380,7 @@
     box.hidden = false;
     box.innerHTML = `<button class="close" type="button" aria-label="Kapat">×</button>
       <h2>${esc(l.no)} · ${esc(l.name)}</h2>
+      ${ozet(l)}
       <p class="sub">${TYPE_LABEL[l.type]} · Öncelik sırası ${l.rank} / ${state.lines.length} · Puan ${fmt(l.score)} / 100${l.ilce.length ? "<br>Geçtiği ilçeler: " + esc(l.ilce.join(", ")) : ""}</p>
       <div class="facts">
         <div><span>Hat uzunluğu</span><b>${fmt(l.km, 1)} km</b></div>
@@ -394,6 +429,8 @@
       </div>
       <p class="linkout" id="linkOut" hidden></p>`;
     $("btnLink").onclick = () => copyLink(l);
+    $("btnCardB").onclick = () => shareCard(l);
+    $("btnAyrinti").onclick = () => { setMode("ayrinti"); $("detail").scrollIntoView({ block: "start" }); };
     $("btnMap").onclick = () => $("map").scrollIntoView({ behavior: "smooth", block: "center" });
     box.querySelector(".close").onclick = () => select(null);
     $("btnCompare").onclick = () => { if (state.cmp.includes(l.id)) unpin(l.id); else pin(l.id); paintMap(); renderDetail(); renderCompare(); };
@@ -672,10 +709,19 @@
       $("airLegend").hidden = !e.target.checked;
     });
     $("find").addEventListener("input", renderFind);
-    const pickFound = (e) => { const li = e.target.closest("li[data-id]"); if (!li) return; if (state.selected !== li.dataset.id) select(li.dataset.id); $("find").value = ""; renderFind(); };
+    // Önce sonuç listesi kapanır, sonra hat açılır: liste kapanırken sayfa kaymasın, kart başından görünsün.
+    const pickFound = (e) => {
+      const li = e.target.closest("li[data-id]"); if (!li) return;
+      const id = li.dataset.id;
+      $("find").value = ""; renderFind(); $("find").blur();
+      if (state.selected !== id) select(id);
+      else if (window.matchMedia("(max-width: 860px)").matches) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     $("findOut").addEventListener("click", pickFound);
     $("findOut").addEventListener("keydown", (e) => { if (e.key === "Enter") pickFound(e); });
     $("find").addEventListener("keydown", (e) => { if (e.key === "Enter") { const first = $("findOut").querySelector("li[data-id]"); if (first) first.click(); } });
+    $("modBtn").onclick = () => { setMode(isBasit() ? "ayrinti" : "basit"); window.scrollTo(0, 0); };
+    document.querySelectorAll("button[data-mod]").forEach((b) => (b.onclick = () => { setMode(b.dataset.mod); window.scrollTo(0, 0); }));
     const pick = (e) => { const li = e.target.closest("li[data-id]"); if (li) select(li.dataset.id); };
     $("list").addEventListener("click", pick);
     $("list").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } });
@@ -717,6 +763,7 @@
       initMap();
       buildControls();
       bind();
+      setMode(isBasit() ? "basit" : "ayrinti", false);
       refresh();
       // Paylaşılabilir bağlantı: ?hat=C50 bir hattı açar, ?n=30 senaryodaki hat sayısını ayarlar.
       const qs = new URLSearchParams(location.search);
@@ -739,7 +786,7 @@
       // Ek dosyaların (tur, harita animasyonu, soru kutusu, grafikler) kullandığı arayüz.
       const defs = [...PARAMS, ...COSTS];
       window.yesilHat = {
-        state, map, select, setDistrict, refresh, plugsFor, fold, fmt, fmtTL, fmtYears, chargeEff: CHARGE_EFF, pin, unpin,
+        state, map, select, setDistrict, refresh, plugsFor, fold, fmt, fmtTL, fmtYears, chargeEff: CHARGE_EFF, pin, unpin, setMode, isBasit, carTon: CAR_TON_CO2_PER_YEAR,
         params: defs.map((d) => ({ key: d.key, label: d.label, unit: d.unit, min: d.min, max: d.max, step: d.step, def: d.def })),
         setTopN(n) { n = Math.max(1, Math.min(state.lines.length, Math.round(n))); state.topN = n; $("topN").value = n; paintMap(); renderScenario(); renderList(); changed(); },
         setParam(key, value) {

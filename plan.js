@@ -60,7 +60,8 @@
     renderTerminals();
 
     // ---------- Yıl yıl oynatma ----------
-    const btn = $("yilBtn"), box = $("yilBox");
+    const btn = $("yilBtn"), btnMap = $("yilBtnMap"), box = $("yilBox"); // btnMap: Basit görünümde haritanın üstündeki düğme
+    const label = (long, short) => { btn.textContent = long; if (btnMap) btnMap.textContent = short || long; };
     let raf = 0, target = 0;
     const years = END - START + 1;
     // y. yılın sonunda elektrikli olan hat sayısı (hatlar yıllara eşit dağıtılır)
@@ -78,16 +79,16 @@
     function stop() {
       cancelAnimationFrame(raf); raf = 0;
       box.hidden = true;
-      btn.textContent = `▶ ${END}'e kadar yıl yıl oynat`;
+      label(`▶ ${END}'e kadar yıl yıl oynat`, `▶ ${END}'e kadar oynat`);
       if (target) api.setTopN(target);
     }
     function play() {
       if (raf) { stop(); return; }
       target = s.topN;
       box.hidden = false;
-      btn.textContent = "■ Durdur";
+      label("■ Durdur");
       const cumAt = (y) => { let c = 0; for (let k = 1; k <= y; k++) c += savedOf(countAt(k)); return c; }; // y. yılın sonuna kadar
-      const finish = () => { api.setTopN(target); show(END, target, cumAt(years), true); raf = 0; btn.textContent = "▶ Yeniden oynat"; };
+      const finish = () => { api.setTopN(target); show(END, target, cumAt(years), true); raf = 0; label("▶ Yeniden oynat"); };
       if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
       const t0 = performance.now();
       let last = -1;
@@ -105,6 +106,7 @@
     }
     btn.hidden = false;
     btn.onclick = play;
+    if (btnMap) { btnMap.hidden = false; btnMap.onclick = play; }
     window.__yesilHatPlan = { play, stop, terminalRows, playing: () => raf !== 0 }; // test ve video için
   });
 })();

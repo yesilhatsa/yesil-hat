@@ -13,6 +13,15 @@
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='10' fill='%230b8a43'/%3E%3Crect x='7' y='15' width='20' height='4' rx='2' fill='%23fff'/%3E%3Crect x='8' y='8.5' width='18' height='3' rx='1.5' fill='%23fff' opacity='.55'/%3E%3Crect x='8' y='22.5' width='18' height='3' rx='1.5' fill='%23fff' opacity='.55'/%3E%3C/svg%3E">
+<script>
+/* Görünüm: site Basit açılır. ?mod=ayrinti ya da ayrıntılı görünüme özgü bir bağlantı (kıyas, grafik, tur, n, ilçe, hava) Ayrıntılı açar. */
+(function () {
+  var q = new URLSearchParams(location.search), m = q.get("mod"), s = null;
+  try { s = localStorage.getItem("yesilHat.mod"); } catch (e) {}
+  if (m !== "basit" && m !== "ayrinti") m = (q.has("kiyas") || q.has("n") || q.has("ilce") || q.get("grafik") === "1" || q.get("tur") === "1" || q.get("hava") === "1" || s === "ayrinti") ? "ayrinti" : "basit";
+  document.documentElement.classList.add("mod-" + m);
+})();
+</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="extras.css">
@@ -27,6 +36,7 @@
       <p>Hangi hat önce elektriklensin?</p>
     </div>
     <button type="button" class="tour-btn" id="tourBtn" hidden aria-label="Tanıtım turunu başlat">Tur</button>
+    <button type="button" class="mod-btn" id="modBtn"><span class="only-basit">Ayrıntılı görünüm</span><span class="only-ayrinti">Basit görünüm</span></button>
   </div>
   <div class="kpis" id="kpis"></div>
 </header>
@@ -41,6 +51,7 @@
       <button type="button" id="welcomeOk">Anladım</button>
     </section>
     <section class="card find">
+      <p class="find-intro only-basit">İstanbul'un <span class="n-lines">174</span> minibüs ve dolmuş hattını, hangisi önce elektrikli olmalı diye sıraladık. Seninki kaçıncı sırada?</p>
       <label for="find">Hangi hatta biniyorsun?</label>
       <input type="search" id="find" placeholder="Hat numarası, semt ya da ilçe yaz" autocomplete="off">
       <ul id="findOut" class="find-out" hidden></ul>
@@ -75,7 +86,7 @@
 
     <section class="card">
       <div class="list-head">
-        <h2>Öncelik sıralaması</h2>
+        <h2><span class="only-ayrinti">Öncelik sıralaması</span><span class="only-basit">Önce elektrikli olması gereken 10 hat</span></h2>
         <select id="ilceFilter" aria-label="İlçe"></select>
         <select id="typeFilter" aria-label="Hat türü">
           <option value="all">Tümü</option>
@@ -85,6 +96,7 @@
       </div>
       <input type="search" id="search" placeholder="Hat adı ya da numarası ara" aria-label="Hat ara">
       <ol class="list" id="list"></ol>
+      <button type="button" class="more-btn only-basit" data-mod="ayrinti">Bütün hatları, grafikleri ve hesabı gör</button>
     </section>
 
     <details class="card assumptions" id="ilceCard">
@@ -149,13 +161,15 @@
 
   <div class="mapwrap">
     <div id="map" role="region" aria-label="İstanbul minibüs ve dolmuş hatları haritası"></div>
+    <button type="button" id="yilBtnMap" class="yil-map only-basit" hidden>▶ 2035'e kadar oynat</button>
     <div class="yil-box" id="yilBox" hidden aria-live="off"></div>
+    <div class="show-box" id="showBox" hidden aria-live="off"></div>
     <label class="air-toggle"><input type="checkbox" id="airToggle" disabled> Hava kalitesi (NO₂)</label>
     <div class="legend">
-      <span><i class="sw sel"></i> Senaryodaki hatlar</span>
+      <span><i class="sw sel"></i> <span class="only-ayrinti">Senaryodaki hatlar</span><span class="only-basit">Önce elektrikli olacak hatlar</span></span>
       <span><i class="sw rest"></i> Diğer hatlar</span>
       <span><i class="sw term"></i> Şarj istasyonu kurulacak son durak</span>
-      <span><i class="sw pick"></i> Seçili hat <i class="sw cmpc"></i> Karşılaştırılan</span>
+      <span><i class="sw pick"></i> Seçili hat <span class="only-ayrinti"><i class="sw cmpc"></i> Karşılaştırılan</span></span>
       <span id="airLegend" hidden>NO₂ (µg/m³): <i class="dot" style="background:#c9b6e4"></i>25'ten az <i class="dot" style="background:#9a6fd0"></i>25-40 <i class="dot" style="background:#6d3bb0"></i>40-55 <i class="dot" style="background:#3f1273"></i>55+</span>
     </div>
   </div>
@@ -167,6 +181,7 @@
 <script src="ask.js" defer></script>
 <script src="plan.js" defer></script>
 <script src="charts.js" defer></script>
+<script src="show.js" defer></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -138,12 +138,12 @@
     $("gIlce").addEventListener("click", (e) => { const b = e.target.closest("button[data-ilce]"); if (b) api.setDistrict(b.dataset.ilce === s.ilce ? "all" : b.dataset.ilce); });
 
     function render() {
-      if (!card.open) return;
+      if (!card.open || !card.getClientRects().length) return; // kapalıyken ya da Basit görünümde gizliyken çizilmez
       renderScenario(); renderTop(); renderIlce();
     }
     let queued = false;
     document.addEventListener("yesilhat:change", () => {
-      if (queued || !card.open) return;
+      if (queued || !card.open || !card.getClientRects().length) return;
       queued = true;
       requestAnimationFrame(() => { queued = false; render(); });
     });

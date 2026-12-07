@@ -81,3 +81,18 @@ Kaynaklar Bakanlığı, TÜİK, EPA. Ayrıntılı liste sitededir.
 
 - **Grafikler kartı:** senaryo kartındaki altı sayının (CO₂, dizel, araç, şarj noktası, yatırım, geri ödeme) hat sayısına göre eğrisi; seçilen göstergede en yüksek 10 hat; ilçelere göre önlenecek CO₂. Grafiğe tıklayınca senaryo o hat sayısına geçer. Kart açık gelir. Her grafiğin tablo karşılığı vardır.
 - **Çoklu karşılaştırma:** hat kartındaki "Karşılaştırmaya ekle" ile en çok 4 hat sabitlenir; seçili hat beşinci sütun olur. Tablo ve çubuk grafik birlikte gösterilir. Bağlantı: `?hat=C50&kiyas=A31,D11`.
+
+## Basit ve Ayrıntılı görünüm
+
+Site **Basit** görünümde açılır: arama kutusu, harita, hat sonucu (sıra, tek cümle, otomobil karşılığı, WhatsApp'ta paylaş) ve ilk 10 hat. **Ayrıntılı** görünümde bütün kartlar (senaryo, grafikler, karşılaştırma, ilçeler, son duraklar, varsayımlar, tur) vardır. Üstteki düğme görünümü değiştirir; seçim tarayıcıda hatırlanır.
+
+- `?mod=ayrinti` Ayrıntılı, `?mod=basit` Basit açar. `kiyas`, `n`, `ilce`, `grafik=1`, `tur=1`, `hava=1` içeren bağlantılar da Ayrıntılı açılır.
+- Görünüm sınıfını (`mod-basit` / `mod-ayrinti`) `index.html` başındaki küçük betik koyar; gizleme kuralları `extras.css` içindedir.
+
+## Açılış gösterisi (show.js) ve harita animasyonu (mapanim.js)
+
+İlk girişte haritada hatlar öncelik sırasıyla yeşile döner, sayaç akar (yaklaşık 8 saniye), sonra senaryo eski hat sayısına döner. Bir kez oynar; dokununca geçilir. `?show=1` her zaman oynatır, `?show=0` kapatır. "Hareketi azalt" ayarı açıkken, bir hat bağlantısıyla gelindiğinde ve otomatik tarayıcılarda kendiliğinden oynamaz.
+
+`mapanim.js` senaryodaki hatların üzerinde gidip gelen noktaları çizer (süs amaçlıdır, gerçek araç konumu değildir); `?anim=0` kapatır. 3B görünüm kaldırılmıştır.
+
+Denemeler: `tools/chk_basit.mjs` (görünümler ve gösteri), `tools/chk_grafik.mjs` (grafikler ve karşılaştırma), `tools/chk_halk.mjs` (telefonda sayfa uzunluğu, yazı boyu, dokunma hedefleri).
