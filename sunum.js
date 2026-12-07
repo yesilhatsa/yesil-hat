@@ -1,6 +1,8 @@
 /* Yeşil Hat - sunum modu (?sunum=1): harita tam ekran, solda büyük yazılı sahne kartı. Sahneler tuşla ilerler:
-   sağ ok / boşluk / PageDown ileri, sol ok / PageUp geri, 1-8 sahneye git, F tam ekran, Esc çıkış.
-   Bütün sayılar sitenin hesabından (window.yesilHat) okunur. */
+   sağ ok / boşluk / PageDown ileri, sol ok / PageUp geri, 1-9 ve 0 sahneye git, F tam ekran, Esc çıkış.
+   Akış: Sorun (halk; devlet ve belediye) -> Çözüm -> Kullanıcı. Sayılar sitenin hesabından (window.yesilHat) okunur.
+   Dışarıdan alınan iki sayı: elektrikli otobüsün 10 km/sa'te yaklaşık 8 dB daha sessiz olması (NZ Transport Agency
+   Waka Kotahi, Research Report 703, 2022) ve Türkiye'nin ham petrolde %83 dışa bağımlılığı (Ember, 12 Haziran 2026). */
 (function () {
   "use strict";
   if (new URLSearchParams(location.search).get("sunum") !== "1") return;
@@ -42,13 +44,13 @@
     let raf = 0;
     function tween(from, to, ms, step, done) {
       cancelAnimationFrame(raf); raf = 0;
-      if (calm || ms <= 0) { api.setTopN(to); step(to); if (done) done(); return; }
+      if (calm || ms <= 0) { api.setTopN(to); step(to); if (done) done(); fit(); return; }
       const t0 = performance.now(), ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
       let last = -1, lastSet = 0;
       const tick = (now) => {
         const p = Math.min(1, (now - t0) / ms), n = Math.round(from + (to - from) * ease(p));
-        if (n !== last && (now - lastSet > 60 || p === 1)) { last = n; lastSet = now; api.setTopN(n); step(n); }
-        if (p < 1) raf = requestAnimationFrame(tick); else { raf = 0; if (done) done(); }
+        if (n !== last && (now - lastSet > 60 || p === 1)) { const first = last < 0; last = n; lastSet = now; api.setTopN(n); step(n); if (first) fit(); } // sayılar yazılınca yeniden ölç
+        if (p < 1) raf = requestAnimationFrame(tick); else { raf = 0; if (done) done(); fit(); }
       };
       raf = requestAnimationFrame(tick);
     }
@@ -67,43 +69,58 @@
         html: () => `<div class="s-logo" aria-hidden="true"></div><h2 class="s-title s-cover">Yeşil Hat</h2>
           <p class="s-lead">Hangi hat önce elektriklensin?</p>
           <p class="s-text">İstanbul'un minibüs ve dolmuş hatları için elektrikliye geçiş sıralaması.</p>` },
-      { name: "Sorun",
-        enter() { api.select(null, false, false); api.setTopN(1); overview(); },
-        html: () => `<h2 class="s-title">İstanbul her gün minibüsle taşınıyor.</h2>
-          <ul class="s-stats s-col">
-            ${stat("lines", fmt(N), "minibüs ve dolmuş hattı")}
-            ${stat("fleet", fmt(fleet), `ruhsatlı araç (İBB, ${esc(s.fleetYear || "")})`)}
-            ${stat("diesel", "≈ " + fmt(all.diesel / 1e6) + " milyon L", "yılda yakılan dizel (tahmin)")}
+      { sec: "Sorun", name: "Halk",
+        enter() { api.select(null, false, false); api.setTopN(1); overview(); api.setAir(true); },
+        leave() { api.setAir(false); },
+        html: () => {
+          const near = s.lines.filter((l) => l.air), over = near.filter((l) => l.air.no2 > 40);
+          return `<h2 class="s-title">Halk için: egzoz ve gürültü, kapının önünde.</h2>
+          <p class="s-lead">${fmt(N)} hat ve ${fmt(fleet)} araç her gün mahallenin içinden geçiyor.</p>
+          <ul class="s-stats s-col s-mid">
+            ${near.length ? stat("no2", fmt(over.length) + " hat", `yıllık NO₂ ortalaması AB sınırının (40 µg/m³) üstünde olan bir bölgeden geçiyor (ölçüm istasyonuna yakın ${fmt(near.length)} hat içinde)`) : ""}
+            ${stat("db", "≈ 8 dB", "elektrikli otobüs dur-kalkta dizelden bu kadar sessiz (Yeni Zelanda ulaştırma kurumu ölçümü, 2022)")}
           </ul>
-          <p class="s-note">Hatlar, duraklar ve ruhsat sayıları İBB açık verisidir.</p>` },
-      { name: "Hepsi elektrikli olsa",
+          <p class="s-note">NO₂'nin başlıca kaynağı trafik egzozudur; ölçüm bölgenin genel havasıdır (İBB istasyonları, haritadaki mor noktalar). Gürültü farkı 10 km/sa'te ölçüldü; 30 km/sa'te fark kalmıyor.</p>`;
+        } },
+      { sec: "Sorun", name: "Devlet ve belediye",
+        enter() { api.select(null, false, false); api.setTopN(1); overview(); },
+        html: () => `<h2 class="s-title">Devlet ve belediye için: ithal yakıt, karbon yükü.</h2>
+          <ul class="s-stats">
+            ${stat("d1", "≈ " + fmt(all.diesel / 1e6) + " milyon L", "dizel yakılıyor, her yıl (tahmin)")}
+            ${stat("d2", "≈ " + fmt((all.diesel * s.p.dieselPrice) / 1e9, 1) + " milyar TL", `motorin gideri, her yıl (${fmt(s.p.dieselPrice)} TL/L ile)`)}
+            ${stat("d3", "%83", "Türkiye'nin ham petrolde dışa bağımlılığı (Ember, Haziran 2026)")}
+            ${stat("d4", "≈ " + fmt((all.diesel * api.dieselKg) / 1e6) + " bin ton", "CO₂ egzozdan, her yıl (tahmin)")}
+          </ul>
+          <p class="s-text">Ve belediyenin elinde "hangi hattan başlamalı?" sorusunu yanıtlayan açık bir araç yok.</p>` },
+      { sec: "Çözüm", name: "Hepsi elektrikli olsa",
         enter() {
           api.select(null, false, false); overview();
           const step = (n) => { const v = scen(n); put("n", fmt(n) + " hat elektrikli"); put("co2", fmt(v.co2)); };
-          tween(1, N, 4200, step, () => { put("cars", `Yaklaşık ${fmt(all.cars)} otomobilin bir yılda çıkardığı kadar.`); });
+          tween(1, N, 4200, step, () => { put("cars", `Yaklaşık ${fmt(all.cars)} otomobilin bir yılda çıkardığı kadar. Yılda ${fmt(all.diesel / 1e6)} milyon litre dizel yakılmaz.`); });
         },
         html: () => `<h2 class="s-title">Hepsi elektrikli olsa?</h2>
           <p class="s-lead" data-k="n">1 hat elektrikli</p>
           <div class="s-big"><b data-k="co2">0</b><span>ton CO₂ önlenir, her yıl</span></div>
           <p class="s-text" data-k="cars">&nbsp;</p>
           <p class="s-note">Tahmindir. Elektriği üreten santrallerin karbonu hesaba katılmıştır.</p>` },
-      { name: "Önce hangisi?",
+      { sec: "Çözüm", name: "Önce hangisi?",
         enter() {
           api.select(null, false, false); overview();
-          const step = (n) => { const v = scen(n); put("n", fmt(n)); put("co2", fmt(v.co2) + " ton"); put("veh", fmt(v.veh)); put("plugs", fmt(v.plugs)); put("invest", billion(v.invest)); put("payback", years(v.payback)); };
+          const step = (n) => { const v = scen(n); put("n", fmt(n)); put("co2", fmt(v.co2) + " ton"); put("dz", fmt(v.diesel / 1e6, 1) + " milyon L"); put("veh", fmt(v.veh)); put("plugs", fmt(v.plugs)); put("invest", billion(v.invest)); put("payback", years(v.payback)); };
           tween(s.topN > BASE ? s.topN : N, BASE, 1800, step);
         },
         html: () => `<h2 class="s-title">Hepsi aynı anda olmaz. Önce hangisi?</h2>
           <p class="s-lead">En uygun <b data-k="n">${fmt(N)}</b> hat elektrikli olursa:</p>
           <ul class="s-stats">
             ${stat("co2", "", "CO₂ önlenir, her yıl")}
+            ${stat("dz", "", "dizel yakılmaz, her yıl")}
             ${stat("veh", "", "araç elektrikli olur")}
             ${stat("plugs", "", "şarj noktası gerekir")}
             ${stat("invest", "", "yatırım")}
             ${stat("payback", "", "yakıt tasarrufuyla geri ödeme")}
           </ul>
           <p class="s-note">Hepsi tahmindir; varsayımların her biri sitede değiştirilebilir.</p>` },
-      { name: "Nasıl sıraladık?",
+      { sec: "Çözüm", name: "Nasıl sıraladık?",
         enter() { api.select(null, false, false); api.setTopN(BASE); overview(); },
         html: () => {
           const w = [s.p.wCharge, s.p.wShare, s.p.wCarbon], sum = w[0] + w[1] + w[2] || 1, pct = (v) => "%" + fmt((v / sum) * 100);
@@ -115,7 +132,7 @@
           </ol>
           <p class="s-note">Hat başına araç sayısı yayımlanmıyor; durak sayısından tahmin edildi.</p>`;
         } },
-      { name: "Birinci hat",
+      { sec: "Çözüm", name: "Birinci hat",
         enter() {
           api.setTopN(BASE);
           const l = s.ranked[0];
@@ -135,7 +152,7 @@
             ${stat("l4", years(l.payback), "geri ödeme")}
           </ul>`;
         } },
-      { name: "Yıl yıl",
+      { sec: "Çözüm", name: "Yıl yıl",
         enter() {
           api.select(null, false, false); api.setTopN(BASE); overview();
           timer = setTimeout(() => { if (window.__yesilHatPlan && !window.__yesilHatPlan.playing()) window.__yesilHatPlan.play(); }, 700);
@@ -144,6 +161,20 @@
         html: () => `<h2 class="s-title">2027'den 2035'e, yıl yıl.</h2>
           <p class="s-lead">İlk ${fmt(BASE)} hat dokuz yıla dağıtılırsa harita böyle yeşile döner.</p>
           <p class="s-note">Bu bir takvim önerisi değil, gösterimdir. Tahmindir.</p>` },
+      { sec: "Kullanıcı", name: "Kim kullanır?",
+        enter() { api.select(null, false, false); overview(); },
+        html: () => {
+          api.setTopN(BASE); // son durak tablosu o anki senaryodan okunur
+          const rows = window.__yesilHatPlan ? window.__yesilHatPlan.terminalRows() : [], v = scen(BASE);
+          const mw = rows.reduce((a, r) => a + r.kw, 0) / 1000;
+          return `<h2 class="s-title">Kim kullanır?</h2>
+          <ol class="s-q">
+            <li><b>Halk</b><span>Hattını yazar, sırasını görür, WhatsApp'ta paylaşır. Telefonda, tek ekranda.</span></li>
+            <li><b>Belediye</b><span>Hangi hat önce, kaç araç, ne kadar yatırım? İlk ${fmt(BASE)} hat: ${fmt(v.veh)} araç, ${billion(v.invest)}.</span></li>
+            <li><b>Elektrik dağıtım şirketi</b><span>Hangi son durakta kaç kW gerekir? ${fmt(rows.length)} son durak, ${fmt(v.plugs)} şarj noktası, ${fmt(mw, 1)} MW. Tablo Excel'e iner.</span></li>
+          </ol>
+          <p class="s-note">Üçü de aynı açık veriye ve aynı hesaba bakar. Sayılar tahmindir.</p>`;
+        } },
       { name: "Senin hattın",
         enter() { api.select(null, false, false); api.setTopN(BASE); overview(); },
         html: () => `<h2 class="s-title">Senin hattın kaçıncı sırada?</h2>
@@ -161,7 +192,7 @@
       if (idx >= 0 && SCENES[idx].leave) SCENES[idx].leave();
       idx = i;
       const sc = SCENES[i];
-      box.innerHTML = `<p class="s-kicker">${i + 1} / ${SCENES.length} · ${esc(sc.name)}</p>${sc.html()}`;
+      box.innerHTML = `<p class="s-kicker">${i + 1} / ${SCENES.length} · ${sc.sec ? esc(sc.sec) + " · " : ""}${esc(sc.name)}</p>${sc.html()}`;
       el.dataset.scene = i + 1;
       el.querySelectorAll(".s-dots button").forEach((b, k) => b.classList.toggle("on", k === i));
       el.querySelector(".s-prev").disabled = i === 0;
@@ -188,7 +219,7 @@
       else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") { e.preventDefault(); go(idx - 1); }
       else if (k === "Home") go(0);
       else if (k === "End") go(SCENES.length - 1);
-      else if (/^[1-9]$/.test(k)) go(Number(k) - 1);
+      else if (/^[0-9]$/.test(k)) go(k === "0" ? 9 : Number(k) - 1);
       else if (k === "f" || k === "F") { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
       else if (k === "Escape" && !document.fullscreenElement) location.href = location.pathname + "?mod=ayrinti";
     });

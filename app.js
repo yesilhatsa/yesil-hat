@@ -786,7 +786,7 @@
       // Ek dosyaların (tur, harita animasyonu, soru kutusu, grafikler) kullandığı arayüz.
       const defs = [...PARAMS, ...COSTS];
       window.yesilHat = {
-        state, map, select, setDistrict, refresh, plugsFor, fold, fmt, fmtTL, fmtYears, chargeEff: CHARGE_EFF, pin, unpin, setMode, isBasit, carTon: CAR_TON_CO2_PER_YEAR,
+        state, map, select, setDistrict, refresh, plugsFor, fold, fmt, fmtTL, fmtYears, chargeEff: CHARGE_EFF, pin, unpin, setMode, isBasit, carTon: CAR_TON_CO2_PER_YEAR, dieselKg: DIESEL_KG_CO2_PER_L,
         params: defs.map((d) => ({ key: d.key, label: d.label, unit: d.unit, min: d.min, max: d.max, step: d.step, def: d.def })),
         setTopN(n) { n = Math.max(1, Math.min(state.lines.length, Math.round(n))); state.topN = n; $("topN").value = n; paintMap(); renderScenario(); renderList(); changed(); },
         setParam(key, value) {
