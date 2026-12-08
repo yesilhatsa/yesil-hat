@@ -216,7 +216,7 @@
       const main = l.variants.find((v) => v.main) || l.variants[0];
       l.layer = L.polyline(main.paths, { renderer, weight: 2, color: "#5f7d6c", opacity: 0.5 }).addTo(map);
       l.layer.bindTooltip(() => `<b>${esc(l.no)}</b> ${esc(l.name)}<br>Sıra ${l.rank} · Puan ${fmt(l.score)}`, { sticky: true });
-      l.layer.on("click", () => select(l.id, false));
+      l.layer.on("click", () => { if (!state.picking) select(l.id, false); }); // halk.js haritadan nokta seçerken hat açılmaz
     }
   }
 
@@ -376,7 +376,7 @@
   function renderDetail() {
     const box = $("detail");
     const l = state.lines.find((x) => x.id === state.selected);
-    if (!l) { box.hidden = true; return; }
+    if (!l) { box.hidden = true; document.dispatchEvent(new CustomEvent("yesilhat:detail")); return; }
     box.hidden = false;
     box.innerHTML = `<button class="close" type="button" aria-label="Kapat">×</button>
       <h2>${esc(l.no)} · ${esc(l.name)}</h2>
@@ -440,6 +440,7 @@
     $("vehOk").onclick = () => { const v = Math.round(Number($("vehIn").value)); if (v >= 1 && v <= 999) setVeh(v); else $("vehErr").hidden = false; };
     $("vehIn").onkeydown = (e) => { if (e.key === "Enter") $("vehOk").click(); };
     if ($("vehReset")) $("vehReset").onclick = () => setVeh(0);
+    document.dispatchEvent(new CustomEvent("yesilhat:detail")); // halk.js: bugünün havası, benim payım, talep
   }
 
   // İlçe tablosu: filtreyle aynı kural, bir hat geçtiği her ilçede sayılır.

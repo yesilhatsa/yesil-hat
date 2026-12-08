@@ -106,3 +106,19 @@ Kapak sahnesinin arka planında 4 saniyelik sessiz bir döngü oynar (`media/yes
 Tuşlar: sağ ok / boşluk / PageDown ileri, sol ok / PageUp geri, 1-9 ve 0 sahneye git, F tam ekran, Esc çıkış. Harita karoları internet ister; internet yoksa hatlar yine çizilir ama altlık harita gelmez.
 
 `qr.svg` sitenin QR kodudur; `tools/make_qr.py` üretir ve okutarak denetler (bu depoda yalnızca çıktısı vardır). Deneme: `tools/chk_sunum.mjs`.
+
+## Halk için araçlar (halk.js)
+
+Beş araç; hepsi tarayıcıda hesaplanır, sunucu yoktur. Konum hiçbir yere gönderilmez ve kaydedilmez.
+
+- **Buradan nereye minibüs var?** Konum (tarayıcı konumu, haritadan nokta ya da durak adı) verilince 500 m içindeki duraklar ve güzergâhı 500 m yakından geçen hatlar listelenir. İkinci nokta verilirse iki noktayı aynı güzergâhla bağlayan hatlar, yürüme mesafeleri, hat üzerindeki yol ve yaklaşık süre (ortalama hız varsayımıyla) gösterilir; doğrudan hat azsa ortak duraktan tek aktarma önerilir. Sefer saati ve ücret verisi yoktur; yön, gidiş yönündeki uca en yakın durağın adıyla yazılır (tahmin).
+- **Önümden kaç hat geçiyor?** Okul, ev ya da mahalle için bir noktanın 300 m yakınından geçen hatlar, bu hatlarda çalışan tahmini araç sayısı, günlük tahmini geçiş (araç × günlük sefer) ve hepsi elektrikli olursa önlenecek CO₂. Paylaşılabilir kart (1080×1350); karttaki ad yalnızca kullanıcının yazdığı metindir.
+- **Bugün bu hattın havası:** `data/hava-gunluk.json`, İBB istasyonlarının son 24 saatlik NO₂ ve PM10 ortalaması. Hattın güzergâhına en çok 3 km uzaktaki en yakın istasyon gösterilir; Dünya Sağlık Örgütü'nün günlük kılavuz değerleriyle (NO₂ 25, PM10 45 µg/m³) ve istasyonun yıllık ortalamasıyla karşılaştırılır. Dosya 36 saatten eskiyse "güncel ölçüm alınamadı" yazar. Dosyayı `tools/build_air_today.py` üretir; `.github/workflows/hava.yml` günde üç kez çalıştırır. Tarayıcı İBB servisini doğrudan okuyamaz (servis CORS başlığını iki kez gönderiyor), bu yüzden dosya gerekir.
+- **Benim payım:** biniş süresi, günlük biniş ve haftalık gün girilir. Yıllık yol = süre × ortalama hız (hat uzunluğuyla sınırlı) × biniş × gün × 48 hafta. Aracın km başına yakıtı ve karbonu araçtaki ortalama yolcu sayısına (10, kabul) bölünür. Paylaşılabilir kart.
+- **Hattım elektrikli olsun:** hat kartından ekibin Google Form anketine bağlantı ("elektrikli olsun mu" sorusu Evet olarak dolu gelir). `halk.js` başındaki `CFG.talep` içinde `hatEntry` (formdaki hat sorusunun alan adı) ve `csv` (yalnızca özet sekmesinin yayımlanmış CSV adresi: hat, sayı) doldurulunca hat numarası forma taşınır ve sayaç görünür. Site yalnızca "bu cihazdan anket açıldı" bilgisini tarayıcıda tutar.
+
+Durak dosyası: `python -I tools/build_duraklar.py <ham veri klasörü> data/routes.json data/duraklar.json` (İBB minibüs ve taksi dolmuş durakları; durak-hat eşlemesi 70 m yakınlığa dayanır, İBB verisinde durağın hattı yazmaz).
+
+Bağlantılar: `?arac=onumden` ikinci sekmeyi, `?a=enlem,boylam&b=enlem,boylam` nereden-nereye aramasını, `?onum=enlem,boylam&yer=okul|ev|mahalle` "önümden" sonucunu açar.
+
+Deneme: `node tools/chk_yeni.mjs http://127.0.0.1:8791/ <çıktı klasörü>` (masaüstü ve telefon boyutu, 41 denetim).

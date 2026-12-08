@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="halk.css">
 </head>
 <body>
 <header class="top">
@@ -84,6 +85,17 @@
 
     <section class="card" id="detail" hidden></section>
     <section class="card" id="compare" hidden></section>
+
+    <section class="card halk-hat" id="halkHat" hidden></section>
+
+    <section class="card halk" id="halk">
+      <h2>Senin için</h2>
+      <div class="halk-tabs" role="tablist" aria-label="Araçlar">
+        <button type="button" role="tab" data-tab="nereye" aria-selected="true">Buradan nereye?</button>
+        <button type="button" role="tab" data-tab="onumden" aria-selected="false">Önümden kaç hat geçiyor?</button>
+      </div>
+      <div id="halkPane"></div>
+    </section>
 
     <section class="card">
       <div class="list-head">
@@ -184,6 +196,7 @@
 <script src="charts.js" defer></script>
 <script src="show.js" defer></script>
 <script src="sunum.js" defer></script>
+<script src="halk.js" defer></script>
 <script src="app.js"></script>
 </body>
 </html>

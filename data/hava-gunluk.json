@@ -1,0 +1,267 @@
+{
+ "source": "İBB Açık Veri - Hava Kalitesi İstasyonları (api.ibb.gov.tr/havakalitesi), saatlik ölçümlerin son 24 saatlik ortalaması, µg/m³",
+ "updated": "2026-12-08T22:17",
+ "newest": "2026-12-08T22:00",
+ "stations": [
+  {
+   "name": "Maslak",
+   "lat": 41.10007,
+   "lon": 29.02451,
+   "last": "2026-12-08T22:00",
+   "no2": 28.0,
+   "no2_hours": 24,
+   "pm10": 19.0,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Esenler",
+   "lat": 41.03687,
+   "lon": 28.88807,
+   "last": "2026-12-08T22:00",
+   "no2": 46.5,
+   "no2_hours": 24,
+   "pm10": 20.7,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Yenibosna",
+   "lat": 40.99739,
+   "lon": 28.82703,
+   "last": "2026-12-08T22:00",
+   "no2": 54.4,
+   "no2_hours": 17,
+   "pm10": 17.1,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Beylikdüzü",
+   "lat": 40.97165,
+   "lon": 28.61277,
+   "last": "2026-12-08T22:00",
+   "no2": 12.6,
+   "no2_hours": 24,
+   "pm10": 18.6,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Ümraniye 1",
+   "lat": 41.01269,
+   "lon": 29.16181,
+   "last": "2026-12-08T22:00",
+   "no2": 32.6,
+   "no2_hours": 24,
+   "pm10": 12.2,
+   "pm10_hours": 23
+  },
+  {
+   "name": "Aksaray",
+   "lat": 41.01442,
+   "lon": 28.95395,
+   "last": "2026-12-08T22:00",
+   "no2": 54.2,
+   "no2_hours": 24,
+   "pm10": 31.1,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Beşiktaş",
+   "lat": 41.05201,
+   "lon": 29.0094,
+   "last": "2026-12-08T22:00",
+   "no2": 50.9,
+   "no2_hours": 24,
+   "pm10": 28.4,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Kadıköy",
+   "lat": 40.99082,
+   "lon": 29.03338,
+   "last": "2026-12-08T22:00",
+   "no2": 23.4,
+   "no2_hours": 24,
+   "pm10": 20.6,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Sultangazi 1",
+   "lat": 41.10914,
+   "lon": 28.89434,
+   "last": "2026-12-08T22:00",
+   "no2": null,
+   "no2_hours": 0,
+   "pm10": 37.7,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Avcılar",
+   "lat": 40.98727,
+   "lon": 28.73043,
+   "last": "2026-12-08T22:00",
+   "no2": 22.7,
+   "no2_hours": 24,
+   "pm10": 21.9,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Sultangazi 3",
+   "lat": 41.11442,
+   "lon": 28.85194,
+   "last": "2026-12-08T22:00",
+   "no2": null,
+   "no2_hours": 0,
+   "pm10": 24.5,
+   "pm10_hours": 10
+  },
+  {
+   "name": "Üsküdar 1",
+   "lat": 41.01426,
+   "lon": 29.02469,
+   "last": "2026-12-08T22:00",
+   "no2": 32.8,
+   "no2_hours": 24,
+   "pm10": 13.3,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Alibeyköy",
+   "lat": 41.05738,
+   "lon": 28.94612,
+   "last": "2026-12-08T22:00",
+   "no2": 36.8,
+   "no2_hours": 24,
+   "pm10": 16.4,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Selimiye",
+   "lat": 41.00376,
+   "lon": 29.027,
+   "last": "2026-12-08T22:00",
+   "no2": 42.2,
+   "no2_hours": 24,
+   "pm10": 39.8,
+   "pm10_hours": 24
+  },
+  {
+   "name": "D-100",
+   "lat": 40.99337,
+   "lon": 29.07021,
+   "last": "2026-12-08T22:00",
+   "no2": 52.0,
+   "no2_hours": 23,
+   "pm10": 26.9,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Kağıthane 1",
+   "lat": 41.07851,
+   "lon": 28.97079,
+   "last": "2026-12-08T22:00",
+   "no2": 47.3,
+   "no2_hours": 24,
+   "pm10": 32.8,
+   "pm10_hours": 23
+  },
+  {
+   "name": "Kandilli 1",
+   "lat": 41.06248,
+   "lon": 29.05824,
+   "last": "2026-12-08T22:00",
+   "no2": null,
+   "no2_hours": 0,
+   "pm10": 15.5,
+   "pm10_hours": 23
+  },
+  {
+   "name": "Kartal",
+   "lat": 40.91104,
+   "lon": 29.18306,
+   "last": "2026-12-08T22:00",
+   "no2": 40.9,
+   "no2_hours": 11,
+   "pm10": null,
+   "pm10_hours": 0
+  },
+  {
+   "name": "Çatladıkapı",
+   "lat": 41.00234,
+   "lon": 28.97512,
+   "last": "2026-12-08T22:00",
+   "no2": 90.3,
+   "no2_hours": 24,
+   "pm10": 33.4,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Sultangazi 2",
+   "lat": 41.10774,
+   "lon": 28.87438,
+   "last": "2026-12-08T22:00",
+   "no2": null,
+   "no2_hours": 0,
+   "pm10": 30.1,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Kumköy",
+   "lat": 41.25044,
+   "lon": 29.03829,
+   "last": "2026-12-08T22:00",
+   "no2": 21.3,
+   "no2_hours": 24,
+   "pm10": 33.3,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Sarıyer",
+   "lat": 41.12793,
+   "lon": 29.04849,
+   "last": "2026-12-08T22:00",
+   "no2": 38.0,
+   "no2_hours": 24,
+   "pm10": 25.6,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Büyükada",
+   "lat": 40.85215,
+   "lon": 29.11805,
+   "last": "2026-12-08T22:00",
+   "no2": null,
+   "no2_hours": 0,
+   "pm10": 13.3,
+   "pm10_hours": 24
+  },
+  {
+   "name": "Sancaktepe",
+   "lat": 41.00323,
+   "lon": 29.22594,
+   "last": "2026-12-08T22:00",
+   "no2": 37.2,
+   "no2_hours": 24,
+   "pm10": 23.8,
+   "pm10_hours": 23
+  },
+  {
+   "name": "Arnavutköy",
+   "lat": 41.22092,
+   "lon": 28.70756,
+   "last": "2026-12-08T22:00",
+   "no2": 30.5,
+   "no2_hours": 24,
+   "pm10": 23.2,
+   "pm10_hours": 23
+  },
+  {
+   "name": "Tuzla",
+   "lat": 40.84312,
+   "lon": 29.30262,
+   "last": "2026-12-08T22:00",
+   "no2": 22.5,
+   "no2_hours": 24,
+   "pm10": 32.6,
+   "pm10_hours": 24
+  }
+ ]
+}
