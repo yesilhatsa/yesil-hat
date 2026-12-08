@@ -206,12 +206,16 @@ html.mod-sunum .yil-box .yil-x { display: none; }
 .s-dots button::after { content: ""; position: absolute; left: 7px; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.3); }
 .s-dots button.on::after { background: #7ee2a8; }
 .s-hint { font-size: clamp(12px, .9vw, 16px); color: #7f978a; margin-left: auto; }
+/* Kapak sahnesinin arka plan videosu: kartın sağındaki alanı doldurur, minibüs görünür kalır. */
+.s-video { position: fixed; z-index: 1150; top: 0; right: 0; left: min(44vw, 860px); width: calc(100vw - min(44vw, 860px)); height: 100%; object-fit: cover; object-position: 12% 50%; background: #0d1512; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s, visibility 0s .6s; }
+.s-video.on { opacity: 1; visibility: visible; transition: opacity .6s; }
 @media (max-width: 899px) {
   .sunum { top: auto; right: 0; width: auto; max-height: 58vh; padding: 18px 18px 12px; overflow-y: auto; }
   .sunum .s-in { justify-content: flex-start; }
   .s-hint { display: none; }
   .s-qr { width: min(60vw, 30vh); }
   html.mod-sunum .legend { display: none; }
+  .s-video { left: 0; width: 100vw; height: 56vh; object-position: 14% 50%; }
 }
 
 .s-big.s-row { display: flex; align-items: center; gap: .9em; }

@@ -22,6 +22,20 @@
     const box = el.querySelector(".s-in");
     map.invalidateSize();
 
+    // Kapak sahnesinin arka planı: elektrikli minibüs döngüsü (ekibin kendi animasyonu, 4 sn, sessiz).
+    // Dosya açılamazsa kaldırılır ve kapakta harita görünür.
+    const vid = document.createElement("video");
+    vid.className = "s-video";
+    vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "auto";
+    vid.setAttribute("aria-hidden", "true");
+    vid.addEventListener("error", () => vid.remove());
+    vid.src = "media/yesilhat-dongu.mp4";
+    document.body.appendChild(vid);
+    const film = (on) => {
+      vid.classList.toggle("on", on);
+      if (on && !calm) { const p = vid.play(); if (p && p.catch) p.catch(() => {}); } else vid.pause();
+    };
+
     // Senaryo sayıları: senaryo kartıyla aynı kural (şarj noktaları ortak son duraklarda paylaşılır).
     function scen(n) {
       const top = s.ranked.slice(0, n), sum = (f) => top.reduce((a, l) => a + f(l), 0);
@@ -65,7 +79,8 @@
 
     const SCENES = [
       { name: "Kapak",
-        enter() { api.select(null, false, false); api.setTopN(1); overview(); },
+        enter() { api.select(null, false, false); api.setTopN(1); overview(); film(true); },
+        leave() { film(false); },
         html: () => `<div class="s-logo" aria-hidden="true"></div><h2 class="s-title s-cover">Yeşil Hat</h2>
           <p class="s-lead">Hangi hat önce elektriklensin?</p>
           <p class="s-text">İstanbul'un minibüs ve dolmuş hatları için elektrikliye geçiş sıralaması.</p>` },
@@ -224,7 +239,7 @@
       else if (k === "Escape" && !document.fullscreenElement) location.href = location.pathname + "?mod=ayrinti";
     });
     window.addEventListener("resize", () => { map.invalidateSize(); fit(); });
-    window.__yesilHatSunum = { go, index: () => idx, count: SCENES.length, scen, busy: () => raf !== 0 }; // test için
+    window.__yesilHatSunum = { go, index: () => idx, count: SCENES.length, scen, busy: () => raf !== 0, video: vid }; // test için
     go(0);
   }
 

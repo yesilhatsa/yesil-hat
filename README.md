@@ -101,6 +101,8 @@ Denemeler: `tools/chk_basit.mjs` (görünümler ve gösteri), `tools/chk_grafik.
 
 `?sunum=1` haritayı tam ekran yapar ve solda büyük yazılı bir sahne kartı açar. On sahne vardır ve akış Sorun → Çözüm → Kullanıcı düzenindedir: kapak; sorun (halk: NO₂ ve gürültü), sorun (devlet ve belediye: ithal dizel, karbon); çözüm (hepsi elektrikli olsa, önce hangisi, nasıl sıraladık, birinci hat, yıl yıl); kullanıcı (halk, belediye, elektrik dağıtım şirketi); QR kod. Sayılar sitenin hesabından canlı okunur. Dışarıdan alınan iki sayı: elektrikli otobüsün 10 km/sa'te yaklaşık 8 dB daha sessiz olması (NZ Transport Agency Waka Kotahi, Research Report 703, 2022; 30 km/sa'te fark yok) ve Türkiye'nin ham petrolde %83 dışa bağımlılığı (Ember, "Hürmüz krizi Türkiye'ye 14 milyar dolara mal olacak", 12 Haziran 2026).
 
+Kapak sahnesinin arka planında 4 saniyelik sessiz bir döngü oynar (`media/yesilhat-dongu.mp4`): ekibin Blender'da hazırladığı elektrikli minibüs animasyonu. Dokular ve gökyüzü Poly Haven'dan (CC0), geri kalanı özgün. Dosya açılamazsa kapakta harita görünür.
+
 Tuşlar: sağ ok / boşluk / PageDown ileri, sol ok / PageUp geri, 1-9 ve 0 sahneye git, F tam ekran, Esc çıkış. Harita karoları internet ister; internet yoksa hatlar yine çizilir ama altlık harita gelmez.
 
 `qr.svg` sitenin QR kodudur; `tools/make_qr.py` üretir ve okutarak denetler (bu depoda yalnızca çıktısı vardır). Deneme: `tools/chk_sunum.mjs`.

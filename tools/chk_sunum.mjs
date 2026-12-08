@@ -26,6 +26,19 @@ for (const [tag, vp] of Object.entries(VPS)) {
   });
   ok(tag + " sunum modu açılıyor: panel gizli, harita tam ekran", /mod-sunum/.test(first.cls) && !first.panel && !first.top && first.mapFull && first.title === "Yeşil Hat" && !first.show && first.count === 10 && !first.overflow, JSON.stringify(first));
 
+  const film = await page.evaluate(async () => {
+    const v = window.__yesilHatSunum.video, t0 = v.currentTime;
+    await new Promise((r) => setTimeout(r, 800));
+    const r = v.getBoundingClientRect();
+    return { on: v.classList.contains("on"), ready: v.readyState, moved: v.currentTime !== t0, vis: getComputedStyle(v).visibility, w: Math.round(r.width), h: Math.round(r.height) };
+  });
+  ok(tag + " kapakta döngü videosu görünüyor ve oynuyor", film.on && film.ready >= 2 && film.moved && film.vis === "visible" && film.w >= 300 && film.h >= 300, JSON.stringify(film));
+  await page.evaluate(() => window.__yesilHatSunum.go(1));
+  await wait(900);
+  const film2 = await page.evaluate(() => { const v = window.__yesilHatSunum.video; return { on: v.classList.contains("on"), paused: v.paused, vis: getComputedStyle(v).visibility }; });
+  ok(tag + " ikinci sahnede video kapanıyor, harita görünüyor", !film2.on && film2.paused && film2.vis === "hidden", JSON.stringify(film2));
+  await page.evaluate(() => window.__yesilHatSunum.go(0));
+
   const fits = [];
   for (let i = 0; i < 10; i++) {
     await page.evaluate((k) => window.__yesilHatSunum.go(k), i);
