@@ -37,11 +37,31 @@
       <h1>Yeşil Hat</h1>
       <p>Hangi hat önce elektriklensin?</p>
     </div>
+    <a href="#proje" class="proje-link proje-ust" id="projeLink" data-proje>Proje nedir?</a>
     <button type="button" class="tour-btn" id="tourBtn" hidden aria-label="Tanıtım turunu başlat">Tur</button>
     <button type="button" class="mod-btn" id="modBtn"><span class="only-basit">Ayrıntılı görünüm</span><span class="only-ayrinti">Basit görünüm</span></button>
   </div>
   <div class="kpis" id="kpis"></div>
 </header>
+
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle" hidden>
+  <div class="intro-card">
+    <button type="button" class="intro-x" id="introX" aria-label="Tanıtımı kapat">×</button>
+    <h2 id="introTitle">Yeşil Hat nedir?</h2>
+    <p class="intro-sorun">İstanbul'daki minibüs ve dolmuşlar dizelle çalışıyor: egzozları havayı kirletiyor ve gürültü yapıyor. Hepsi aynı anda elektrikliye geçemez; bir yerden başlamak gerekir.</p>
+    <p class="intro-ne">Bu site, <span class="n-lines">174</span> minibüs ve dolmuş hattını hangisinin önce elektrikli olması gerektiğine göre sıralıyor. Bir lise öğrenci takımının projesidir; sayılar tahminidir.</p>
+    <p class="intro-sira" id="introSira" hidden></p>
+    <ol class="intro-adim">
+      <li><b>Hattını bul:</b> hat numarasını, semtini ya da gittiği yeri yaz.</li>
+      <li><b>Sırasını gör:</b> hattın kaçıncı sırada ve neden.</li>
+      <li><b>Karşılaştır:</b> başka hatlarla yan yana koy.</li>
+    </ol>
+    <div class="intro-btn">
+      <button type="button" class="intro-go" id="introGo">Önce elektrikli olacak hatları gör</button>
+      <button type="button" class="intro-find" id="introFind">Kendi hattımı bul</button>
+    </div>
+  </div>
+</div>
 
 <main class="layout">
   <aside class="panel" id="panel">
@@ -51,6 +71,11 @@
       <p>Sayılar bir öğrenci projesinin tahminleridir.</p>
       <button type="button" id="welcomeTour" class="tour-start" hidden>Turu başlat</button>
       <button type="button" id="welcomeOk">Anladım</button>
+    </section>
+    <section class="card halk-ozet" id="halkOzet" hidden aria-live="polite">
+      <p class="ho-buyuk" id="hoBuyuk"></p>
+      <p class="ho-alt" id="hoAlt"></p>
+      <a href="#proje" class="proje-link proje-tel" data-proje>Proje nedir?</a>
     </section>
     <section class="card find">
       <p class="find-intro only-basit">İstanbul'un <span class="n-lines">174</span> minibüs ve dolmuş hattını, hangisi önce elektrikli olmalı diye sıraladık. Seninki kaçıncı sırada?</p>
@@ -197,6 +222,7 @@
 <script src="show.js" defer></script>
 <script src="sunum.js" defer></script>
 <script src="halk.js" defer></script>
+<script src="intro.js" defer></script>
 <script src="app.js"></script>
 </body>
 </html>

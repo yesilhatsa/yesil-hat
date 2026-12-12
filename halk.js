@@ -218,7 +218,7 @@
         const show = () => {
           const found = stopSearch(q.value);
           out.hidden = q.value.trim().length < 2;
-          out.innerHTML = found.map((g, i) => `<li data-i="${i}" tabindex="0"><b>${esc(g.name)}</b><small>${g.lines.length ? "Hatlar: " + esc(g.lines.slice(0, 6).map((li) => s.lines[li].no).join(", ")) + (g.lines.length > 6 ? " …" : "") : "yakınından geçen hat bulunamadı"}</small></li>`).join("")
+          out.innerHTML = found.map((g, i) => `<li data-i="${i}" tabindex="0"><b>${esc(g.name)}</b><small>${g.lines.length ? "Hatlar: " + esc(g.lines.slice(0, 3).map((li) => s.lines[li].no + " " + s.lines[li].name).join(", ")) + (g.lines.length > 3 ? ` ve ${g.lines.length - 3} hat daha` : "") : "yakınından geçen hat bulunamadı"}</small></li>`).join("")
             || '<li class="none">Bu adla bir durak bulunamadı. Haritadan seçmeyi dene.</li>';
           out._found = found;
         };
@@ -292,7 +292,7 @@
         L.circle([A.lat, A.lon], { radius: CFG.stopM, color: "#0b8a43", weight: 1.5, fillOpacity: 0.06, interactive: false }).addTo(layer);
         drawFound(nearA); fit([A], CFG.stopM);
         h += `<h3>Yakınındaki duraklar <small>(${metre(CFG.stopM)} içinde)</small></h3>`;
-        h += st.length ? `<ul class="halk-durak">${st.map((x) => `<li><b>${esc(x.st.name)}</b><small>${metre(x.d)} · yürüyerek yaklaşık ${walkMin(x.d)} dk</small><span class="halk-chips">${x.st.lines.slice(0, 10).map((li) => `<button type="button" data-id="${esc(s.lines[li].id)}">${esc(s.lines[li].no)}</button>`).join("")}${x.st.lines.length > 10 ? `<i>+${x.st.lines.length - 10}</i>` : ""}</span></li>`).join("")}</ul>`
+        h += st.length ? `<ul class="halk-durak">${st.map((x) => `<li><b>${esc(x.st.name)}</b><small>${metre(x.d)} · yürüyerek yaklaşık ${walkMin(x.d)} dk</small><span class="halk-chips">${x.st.lines.slice(0, 10).map((li) => `<button type="button" data-id="${esc(s.lines[li].id)}" title="${esc(s.lines[li].no + " · " + s.lines[li].name)}">${esc(s.lines[li].no)}</button>`).join("")}${x.st.lines.length > 10 ? `<i>+${x.st.lines.length - 10}</i>` : ""}</span></li>`).join("")}</ul>`
           : `<p class="halk-yok">Bu uzaklıkta minibüs ya da dolmuş durağı görünmüyor.</p>`;
         h += `<h3>Buradan geçen hatlar <small>(${nearA.length})</small></h3>`;
         h += nearA.length ? `<ul class="find-out halk-list">${nearA.slice(0, 12).map((r) => lineRow(r.l, `güzergâh ${metre(r.hit.d)} uzağından geçiyor`)).join("")}</ul>${nearA.length > 12 ? `<p class="halk-not">En yakın 12 hat gösteriliyor; toplam ${nearA.length} hat var.</p>` : ""}`
@@ -309,7 +309,7 @@
           const tr = transfer(A, B, nearA.filter((x) => !dir.some((d) => d.l === x.l)), nearB.filter((y) => !dir.some((d) => d.l === y.l)));
           if (tr.length) {
             tr.forEach((r) => drawFound([r.x, r.y]));
-            h += `<h3>Tek aktarmayla</h3><ul class="halk-akt">${tr.map((r) => `<li><button type="button" data-id="${esc(r.x.l.id)}">${esc(r.x.l.no)}</button> ile <b>${esc(r.st.name)}</b>${GENERIC.has(r.st.name) ? "na" : " durağına"} git, orada <button type="button" data-id="${esc(r.y.l.id)}">${esc(r.y.l.no)}</button> hattına geç.<small>${esc(r.x.l.name)} → ${esc(r.y.l.name)}</small></li>`).join("")}</ul>`;
+            h += `<h3>Tek aktarmayla</h3><ul class="halk-akt">${tr.map((r) => `<li><button type="button" data-id="${esc(r.x.l.id)}" title="${esc(r.x.l.name)}">${esc(r.x.l.no)}</button> ile <b>${esc(r.st.name)}</b>${GENERIC.has(r.st.name) ? "na" : " durağına"} git, orada <button type="button" data-id="${esc(r.y.l.id)}" title="${esc(r.y.l.name)}">${esc(r.y.l.no)}</button> hattına geç.<small>${esc(r.x.l.name)} → ${esc(r.y.l.name)}</small></li>`).join("")}</ul>`;
           } else if (!dir.length) h += `<p class="halk-not">Tek aktarmalı bir yol da bulamadık. Başlangıçtan ${nearA.length}, varıştan ${nearB.length} hat geçiyor.</p>`;
         }
       }
@@ -511,7 +511,7 @@
       if (!box) return;
       box.hidden = !l;
       if (!l) { box.innerHTML = ""; return; }
-      box.innerHTML = `<h2>${esc(l.no)} hattı ve sen</h2>` + airHtml(l) + payHtml(l) + talepHtml(l);
+      box.innerHTML = `<h2>${esc(l.no)} · ${esc(l.name)} hattı ve sen</h2>` + airHtml(l) + payHtml(l) + talepHtml(l);
       const det = box.querySelector(".pay");
       det.addEventListener("toggle", () => { pay.open = det.open; });
       const upd = () => {

@@ -227,3 +227,38 @@ html.mod-sunum .legend .only-basit { display: inline !important; }
 .s-stats.s-mid b { font-size: clamp(34px, 4vw, 78px); }
 .s-stats.s-mid span { max-width: 30em; }
 .sunum[data-scene="5"] .s-stats b { font-size: clamp(26px, 2.8vw, 54px); }
+
+/* ---------- Tanıtım (intro.js) ve halk için büyük özet ---------- */
+.proje-link { flex: none; align-self: center; font-size: 13px; font-weight: 600; color: var(--green-dark); text-decoration: underline; margin-left: 6px; white-space: nowrap; padding: 6px 2px; }
+html.mod-basit .proje-link { font-size: 14px; }
+html.intro-acik, html.intro-acik body { overflow: hidden; }
+.intro { position: fixed; inset: 0; z-index: 2000; background: rgba(23,35,28,.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.intro[hidden] { display: none; }
+.intro-card { position: relative; background: var(--card); border-radius: 16px; max-width: 520px; width: 100%; max-height: 100%; overflow-y: auto; padding: 18px 18px 16px; box-shadow: 0 10px 40px rgba(0,0,0,.25); border-top: 6px solid var(--green); }
+.intro-card h2 { font-size: 22px; color: var(--green-dark); margin-right: 40px; }
+.intro-card p { font-size: 15.5px; line-height: 1.45; margin-top: 8px; }
+.intro-sira { background: var(--green-soft); border-radius: 10px; padding: 8px 10px; }
+.intro-adim { margin: 10px 0 0; padding-left: 22px; font-size: 15.5px; line-height: 1.4; }
+.intro-adim li + li { margin-top: 4px; }
+.intro-x { position: absolute; right: 8px; top: 8px; min-width: 44px; min-height: 44px; font-size: 24px; border: 0; background: none; color: var(--muted); }
+.intro-btn { display: grid; gap: 8px; margin-top: 14px; }
+.intro-btn button { min-height: 48px; font-size: 16px; font-weight: 700; border-radius: 10px; }
+.intro-go { background: var(--green); border: 1px solid var(--green); color: #fff; }
+.intro-find { background: #fff; border: 1px solid #c4e3d0; color: var(--green-dark); }
+.halk-ozet { background: var(--green-soft); border-color: #c4e3d0; }
+.ho-buyuk { font-size: 21px; line-height: 1.3; font-weight: 700; color: var(--green-dark); }
+.ho-alt { font-size: 14.5px; line-height: 1.45; margin-top: 8px; color: var(--ink); }
+@media (max-width: 860px) {
+  .panel > .halk-ozet { order: 0; }
+  .ho-buyuk { font-size: 20px; }
+  .intro { padding: 8px; align-items: flex-start; }
+  .intro-card { padding: 14px 14px 12px; }
+  .intro-card h2 { font-size: 20px; }
+  .intro-card p, .intro-adim { font-size: 15px; }
+}
+.cmp-n th small.cmp-nm { white-space: normal; min-width: 7em; max-width: 10em; line-height: 1.25; margin: 2px 0; }
+.proje-tel { display: none; }
+@media (max-width: 860px) {
+  .proje-ust { display: none; }
+  .proje-tel { display: inline-block; margin: 6px 0 0; padding: 10px 0 0; font-size: 15px; min-height: 44px; }
+}

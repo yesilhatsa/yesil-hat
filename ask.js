@@ -47,7 +47,7 @@
       const exact = api.state.ranked.filter((l) => api.fold(l.no) === q);
       if (exact.length) return exact;
       const words = q.split(" ");
-      return api.state.ranked.filter((l) => { const k = api.fold(l.no + " " + l.name); return words.every((w) => k.includes(w)); });
+      return api.state.ranked.filter((l) => { const k = l.key || api.fold(l.no + " " + l.name); return words.every((w) => k.includes(w)); });
     };
     const districtBy = (text) => {
       const q = api.fold(String(text)).trim();

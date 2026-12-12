@@ -73,6 +73,8 @@
     try { seen = localStorage.getItem(KEY) === "1"; } catch (e) { /* depolama yok */ }
     const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const blocked = qs.get("show") === "0" || qs.get("anim") === "0" || qs.has("hat") || qs.has("kiyas") || qs.has("n") || qs.get("tur") === "1" || qs.get("grafik") === "1" || qs.get("sunum") === "1" || calm || navigator.webdriver;
-    if (qs.get("show") === "1" || (!seen && !blocked)) play();
+    // Tanıtım (intro.js) açıksa gösteri o kapanınca başlar.
+    const intro = document.getElementById("intro");
+    if (qs.get("show") === "1" || (!seen && !blocked)) { if (intro && !intro.hidden) document.addEventListener("yesilhat:intro", play, { once: true }); else play(); }
   });
 })();

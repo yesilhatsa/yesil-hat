@@ -22,7 +22,7 @@
           const r = by.get(t) || by.set(t, { t, busy: 0, kwh: 0, lines: [] }).get(t);
           r.busy += l.busy * share;
           r.kwh += (l.vehicles * l.tripsPerDay * Math.min(perStop, l.km * l.kwhKm) * share) / api.chargeEff;
-          r.lines.push(l.no);
+          r.lines.push(l.no + " (" + l.name + ")");
         }
       }
       const rows = [...by.values()].map((r) => {

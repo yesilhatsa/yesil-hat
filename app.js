@@ -75,6 +75,8 @@
   const FOLD = { "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "â": "a", "î": "i", "û": "u" };
   const fold = (s) => trLower(String(s)).replace(/i\u0307/g, "i").replace(/[çğıöşüâîû]/g, (c) => FOLD[c]);
   // "KADIKÖY - PENDİK" -> "Kadıköy - Pendik"
+  // Aramada her sözcük ayrı aranır: "kadikoy pendik" = "Kadıköy - Pendik".
+  const matchQ = (key, q) => q.replace(/[-–.,:()\/]+/g, " ").split(/\s+/).filter(Boolean).every((w) => key.includes(w));
   const titleTr = (s) => trLower(s).replace(/(^|[\s\-.(\/])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase("tr-TR"));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const TYPE_LABEL = { minibus: "Minibüs", dolmus: "Dolmuş" };
@@ -278,7 +280,7 @@
   function renderList() {
     const q = fold(state.query.trim());
     const rows = isBasit() ? state.ranked.slice(0, 10) // Basit görünüm: süzgeçler gizli, yalnızca ilk 10 hat
-      : state.ranked.filter((l) => (state.filter === "all" || l.type === state.filter) && (state.ilce === "all" || l.ilce.includes(state.ilce)) && (!q || l.key.includes(q)));
+      : state.ranked.filter((l) => (state.filter === "all" || l.type === state.filter) && (state.ilce === "all" || l.ilce.includes(state.ilce)) && (!q || matchQ(l.key, q)));
     $("list").innerHTML = rows.map((l) => `<li data-id="${esc(l.id)}" class="${l.id === state.selected ? "active" : ""}" tabindex="0">
         <span class="rank">${l.rank}</span>
         <span class="nm"><span class="${l.rank <= state.topN ? "in" : ""}">${esc(l.no)} · ${esc(l.name)}</span><small>${TYPE_LABEL[l.type]} · ${fmt(l.km, 1)} km · ~${fmt(l.vehicles)} araç</small></span>
@@ -453,7 +455,7 @@
     }
     const rows = [...by.values()].sort((a, b) => b.saved - a.saved);
     $("districts").innerHTML = `<thead><tr><th>İlçe</th><th>Hat</th><th>CO₂ (ton/yıl)</th><th>En uygun hat</th></tr></thead><tbody>${rows.map((r) =>
-      `<tr data-ilce="${esc(r.name)}" tabindex="0" role="button" aria-pressed="${r.name === state.ilce}" class="${r.name === state.ilce ? "active" : ""}"><td>${esc(r.name)}</td><td>${r.lines}</td><td>${fmt(r.saved)}</td><td>${esc(r.best.no)} <small>(${r.best.rank}.)</small></td></tr>`).join("")}</tbody>`;
+      `<tr data-ilce="${esc(r.name)}" tabindex="0" role="button" aria-pressed="${r.name === state.ilce}" class="${r.name === state.ilce ? "active" : ""}"><td>${esc(r.name)}</td><td>${r.lines}</td><td>${fmt(r.saved)}</td><td>${esc(r.best.no)} <small>${esc(r.best.name)} (${r.best.rank}.)</small></td></tr>`).join("")}</tbody>`;
   }
 
   function setDistrict(name, zoom = true) {
@@ -470,7 +472,7 @@
   function renderFind() {
     const q = fold($("find").value.trim()), out = $("findOut");
     if (!q) { out.hidden = true; out.innerHTML = ""; return; }
-    const hits = state.ranked.filter((l) => l.key.includes(q))
+    const hits = state.ranked.filter((l) => matchQ(l.key, q))
       .sort((a, b) => (fold(b.no) === q) - (fold(a.no) === q)).slice(0, 6);
     out.hidden = false;
     out.innerHTML = hits.map((l) => `<li data-id="${esc(l.id)}" tabindex="0"><b>${esc(l.no)}</b> ${esc(l.name)}<small>${l.rank}. sırada · ${esc(l.ilce.join(", "))}</small></li>`).join("") || "<li class=\"none\">Bu adla bir minibüs ya da dolmuş hattı bulunamadı.</li>";
@@ -508,7 +510,7 @@
     const room = CMP_MAX - state.cmp.length;
     const hint = room > 0 ? `Listeden ya da haritadan başka bir hat seçip "Karşılaştırmaya ekle" dersen o da tabloya girer (${room} yer daha var).` : "En çok 4 hat sabitlenir; yenisini eklemek için birini çıkar.";
     if (cols.length < 2) {
-      box.innerHTML = `${head}<p class="note"><b>${esc(cols[0].l.no)}</b> sabitlendi. Karşılaştırmak için listeden ya da haritadan ikinci bir hat seç.</p>`;
+      box.innerHTML = `${head}<p class="note"><b>${esc(cols[0].l.no)}</b> · ${esc(cols[0].l.name)} sabitlendi. Karşılaştırmak için listeden ya da haritadan ikinci bir hat seç.</p>`;
     } else {
       const sw = (c) => `<i class="cmp-sw" style="background:${c.color}"></i>`;
       // Bir satırda en iyi değer: hepsi aynıysa işaretlenmez.
@@ -518,7 +520,7 @@
         return hi ? Math.max(...vs) : Math.min(...vs);
       };
       const table = `<div class="cmp-wrap"><table class="cmp cmp-n"><thead><tr><th></th>${cols.map((c) =>
-        `<th>${sw(c)}${esc(c.l.no)}${c.pinned ? `<button type="button" class="cmp-x" data-id="${esc(c.l.id)}" aria-label="${esc(c.l.no)} hattını karşılaştırmadan çıkar">×</button>` : `<small>seçili</small>`}</th>`).join("")}</tr></thead><tbody>${CMP_ROWS.map(([label, get, show, hi]) => {
+        `<th>${sw(c)}${esc(c.l.no)}<small class="cmp-nm">${esc(c.l.name)}</small>${c.pinned ? `<button type="button" class="cmp-x" data-id="${esc(c.l.id)}" aria-label="${esc(c.l.no)} hattını karşılaştırmadan çıkar">×</button>` : `<small>seçili</small>`}</th>`).join("")}</tr></thead><tbody>${CMP_ROWS.map(([label, get, show, hi]) => {
           const top = best(get, hi);
           return `<tr><td>${label}</td>${cols.map((c) => `<td class="${top !== null && get(c.l) === top ? "win" : ""}">${show(get(c.l))}</td>`).join("")}</tr>`;
         }).join("")}</tbody></table></div>`;
@@ -527,7 +529,7 @@
         const vs = cols.map((c) => get(c.l)), max = Math.max(...vs.filter(isFinite), 0) || 1;
         return `<div class="cmp-m"><h4>${label}</h4>${cols.map((c, i) => {
           const v = vs[i], w = isFinite(v) ? Math.max(0, (v / max) * 100) : 0;
-          return `<div class="cmp-r" title="${esc(c.l.no)} · ${label}: ${esc(show(v))}"><span class="cmp-no">${esc(c.l.no)}</span><span class="cmp-track"><i style="width:${w.toFixed(1)}%;background:${c.color}"></i></span><b>${show(v)}</b></div>`;
+          return `<div class="cmp-r" title="${esc(c.l.no)} ${esc(c.l.name)} · ${label}: ${esc(show(v))}"><span class="cmp-no">${esc(c.l.no)}</span><span class="cmp-track"><i style="width:${w.toFixed(1)}%;background:${c.color}"></i></span><b>${show(v)}</b></div>`;
         }).join("")}</div>`;
       }).join("");
       box.innerHTML = `${head}${table}
@@ -633,7 +635,7 @@
       const name = `yesil-hat-${l.no}${story ? "-hikaye" : ""}.png`;
       const file = new File([blob], name, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] }) && window.matchMedia("(max-width: 860px)").matches) {
-        navigator.share({ files: [file], title: "Yeşil Hat", text: `${l.no} hattı ${state.lines.length} hat içinde ${l.rank}. sırada.` }).catch(() => {});
+        navigator.share({ files: [file], title: "Yeşil Hat", text: `${l.no} ${l.name} hattı ${state.lines.length} hat içinde ${l.rank}. sırada.` }).catch(() => {});
         return;
       }
       const a = document.createElement("a");
@@ -753,7 +755,8 @@
       // Kaynak veride bazı tireler "?" olarak bozulmuş.
       state.lines.forEach((l) => (l.ilce = l.ilce || []));
       state.lines.forEach((l) => (l.name = titleTr(l.name.replace(/\s*\?\s*/g, " - ").replace(/\s+/g, " ").trim())));
-      state.lines.forEach((l) => (l.key = fold(l.no + " " + l.name + " " + l.ilce.join(" "))));
+      // Arama anahtarı: numara, güzergâh adı, ilçeler ve güzergâh çeşitlerinin adları (semt ve son durak sözcükleri). Tireler boşluk sayılır.
+      state.lines.forEach((l) => (l.key = fold([l.no, l.name, ...l.ilce, ...new Set(l.variants.map((v) => v.name || ""))].join(" ")).replace(/[-–.,:()\/]+/g, " ").replace(/\s+/g, " ")));
       const climbs = state.lines.filter((l) => l.km >= SHORT_LINE_KM).map((l) => l.climb || 0).sort((a, b) => a - b);
       state.medianClimb = climbs[Math.floor(climbs.length / 2)] || 0;
       state.terminals = data.terminals;
