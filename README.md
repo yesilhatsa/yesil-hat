@@ -41,13 +41,16 @@ Dikkat edilecekler:
   canlı olarak sorgular. Servisler değişirse ya da veri güncellenirse çıktı birebir aynı olmaz.
   Sitedeki hava verisi Aralık 2025 - Kasım 2026 dönemine aittir.
 - İBB verisi güncellenirse hat ve durak sayıları değişebilir.
+- Hat sayıları İBB Açık Veri'deki ayrı hat kodlarıdır: minibüs dosyasında 156 HATNO, taksi dolmuş dosyasında 18 HAT_NO (toplam 174). Aynı hattın güzergâh çeşitleri (minibüste 359) ayrıca sayılmaz; başka listelerde 320-380 arası sayılar görülmesinin nedeni budur.
 
 ## Dil modeli
+
+Projede yapay zekâ destekli araçlar kullanıldı.
 
 `tools/llm/` içindeki betikler bir ekran kartı ve Unsloth ortamı ister; siteyi çalıştırmak için gerekmez.
 
 - `build_dataset.py`: sitenin hesap sonuçlarından eğitim ve sınama örnekleri üretir.
-- `egit.py`: hazır bir Türkçe modeli (MARS v0.2, Llama 3.1 8B tabanlı) LoRA ile ince ayarlar.
+- `egit.py`: hazır bir Türkçe dil modelini LoRA ile ince ayarlar.
 - `sina.py`: eğitimde görülmemiş hatlarda modelin girdide olmayan sayı yazıp yazmadığını denetler.
 - `yorum_uret.py`: bütün hatlar için `data/yorumlar.json` dosyasını yazar.
 

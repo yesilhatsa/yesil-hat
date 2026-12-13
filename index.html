@@ -6,7 +6,7 @@
 <title>Yeşil Hat · Hangi hat önce elektriklensin?</title>
 <meta name="description" content="İstanbul'un minibüs ve dolmuş hatlarını elektrikliye geçiş önceliğine göre sıralayan harita.">
 <meta property="og:title" content="Yeşil Hat · Hangi hat önce elektriklensin?">
-<meta property="og:description" content="İstanbul'un 174 minibüs ve dolmuş hattını elektrikliye geçiş önceliğine göre sıralayan harita. Senin hattın kaçıncı sırada?">
+<meta property="og:description" content="İstanbul'da İBB Açık Veri'deki 156 minibüs ve 18 taksi dolmuş hattını elektrikliye geçiş önceliğine göre sıralayan harita. Senin hattın kaçıncı sırada?">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yesilhatsa.github.io/yesil-hat/">
 <meta property="og:image" content="https://yesilhatsa.github.io/yesil-hat/og.png">
@@ -49,7 +49,7 @@
     <button type="button" class="intro-x" id="introX" aria-label="Tanıtımı kapat">×</button>
     <h2 id="introTitle">Yeşil Hat nedir?</h2>
     <p class="intro-sorun">İstanbul'daki minibüs ve dolmuşlar dizelle çalışıyor: egzozları havayı kirletiyor ve gürültü yapıyor. Hepsi aynı anda elektrikliye geçemez; bir yerden başlamak gerekir.</p>
-    <p class="intro-ne">Bu site, <span class="n-lines">174</span> minibüs ve dolmuş hattını hangisinin önce elektrikli olması gerektiğine göre sıralıyor. Bir lise öğrenci takımının projesidir; sayılar tahminidir.</p>
+    <p class="intro-ne">Bu site, İBB Açık Veri'deki <span class="n-mb">156</span> minibüs ve <span class="n-td">18</span> taksi dolmuş hattını hangisinin önce elektrikli olması gerektiğine göre sıralıyor. Bir lise öğrenci takımının projesidir; sayılar tahminidir.</p>
     <p class="intro-sira" id="introSira" hidden></p>
     <ol class="intro-adim">
       <li><b>Hattını bul:</b> hat numarasını, semtini ya da gittiği yeri yaz.</li>
@@ -66,7 +66,7 @@
 <main class="layout">
   <aside class="panel" id="panel">
     <section class="card welcome" id="welcome" hidden>
-      <p>Bu harita, İstanbul'un <span class="n-lines">174</span> minibüs ve dolmuş hattını hangisinin önce elektrikliye geçmesi gerektiğine göre sıralıyor.</p>
+      <p>Bu harita, İstanbul'da İBB Açık Veri'deki <span class="n-mb">156</span> minibüs ve <span class="n-td">18</span> taksi dolmuş hattını hangisinin önce elektrikliye geçmesi gerektiğine göre sıralıyor.</p>
       <p>Kendi hattını bulabilir, kaydırıcıyla kaç hattın elektrikli olacağını seçebilir, en çok beş hattı yan yana karşılaştırabilirsin.</p>
       <p>Sayılar bir öğrenci projesinin tahminleridir.</p>
       <button type="button" id="welcomeTour" class="tour-start" hidden>Turu başlat</button>
@@ -78,7 +78,7 @@
       <a href="#proje" class="proje-link proje-tel" data-proje>Proje nedir?</a>
     </section>
     <section class="card find">
-      <p class="find-intro only-basit">İstanbul'un <span class="n-lines">174</span> minibüs ve dolmuş hattını, hangisi önce elektrikli olmalı diye sıraladık. Seninki kaçıncı sırada?</p>
+      <p class="find-intro only-basit">İstanbul'da İBB Açık Veri'deki <span class="n-mb">156</span> minibüs ve <span class="n-td">18</span> taksi dolmuş hattını, hangisi önce elektrikli olmalı diye sıraladık. Seninki kaçıncı sırada?</p>
       <label for="find">Hangi hatta biniyorsun?</label>
       <input type="search" id="find" placeholder="Hat numarası, semt ya da ilçe yaz" autocomplete="off">
       <ul id="findOut" class="find-out" hidden></ul>
@@ -186,7 +186,9 @@
         <li><strong>İlçe sınırları:</strong> OpenStreetMap katkıcıları.</li>
         <li><strong>Yükseklik:</strong> Open Topo Data, SRTM 30 m. <a href="https://www.opentopodata.org/datasets/srtm/" target="_blank" rel="noopener">Veri seti</a></li>
         <li><strong>Belirsizlik aralığı:</strong> CO₂ kazancı iki büyük sayının farkıdır ve tüketim varsayımlarına çok duyarlıdır. Varsayılan değerlerle bir araç dizelde yılda yaklaşık 18 ton, elektrikte yaklaşık 14 ton CO₂'ye yol açar; kazanç yüzde 20-25 dolayındadır. Senaryodaki aralığın alt ucu elektrikli aracın %30 fazla tükettiği (dolu ve klimalı araç), üst ucu dizel aracın %40 fazla yaktığı durumdur. Bu iki yüzde ölçüm değil, bizim kabulümüzdür.</li>
-        <li id="aiSrc" hidden><strong>Yapay zekâ değerlendirmesi:</strong> <span id="aiModel"></span>. Hazır bir Türkçe dil modeli, bu sitenin hesap sonuçlarından üretilen örneklerle ince ayarlandı. Model sayıları kendisi hesaplamaz; yalnızca kendisine verilen hat verisini cümleye döker.</li>
+        <li><strong>Yapay zekâ:</strong> projede yapay zekâ destekli araçlar kullanıldı.</li>
+        <li id="aiSrc" hidden><strong>Yapay zekâ değerlendirmesi:</strong> hat kartlarındaki değerlendirme metinleri yapay zekâ destekli araçlarla yazıldı. Hazır bir Türkçe dil modeli, bu sitenin hesap sonuçlarından üretilen örneklerle ince ayarlandı. Model sayıları kendisi hesaplamaz; yalnızca kendisine verilen hat verisini cümleye döker.</li>
+        <li><strong>Hat sayısı:</strong> sayılar İBB Açık Veri'deki ayrı hat kodlarıdır (minibüs dosyasında 156 HATNO, taksi dolmuş dosyasında 18 HAT_NO; toplam 174). Aynı hattın güzergâh çeşitleri (minibüste 359) ayrıca sayılmaz; başka listelerde 320-380 arası sayılar görülmesinin nedeni budur.</li>
         <li><strong>Kaynağı olmayan tahminler:</strong> dizel minibüs tüketimi (fabrika şehir içi verileri 8-9 L/100 km; dur-kalk ve dolu araç için düz yolda 10 alındı, yokuş ayrıca eklenir), elektrik fiyatı (halka açık DC şarj tarifeleri 2026 başında 8,75-13,50 TL/kWh idi), elektrikli aracın fiyat farkı, ortalama hız, çalışma süresi ve son durakta bekleme.</li>
       </ul>
 

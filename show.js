@@ -50,7 +50,7 @@
       const tick = (now) => {
         const t = now - t0;
         if (t < A) {
-          if (phase !== "a") { phase = "a"; text(`İstanbul'da <b>${fmt(N)}</b> minibüs ve dolmuş hattı var.<small>Hepsi elektrikli olsa ne olurdu?</small>`); }
+          if (phase !== "a") { phase = "a"; text(`İstanbul'da İBB Açık Veri'ye göre <b>${fmt(s.ranked.filter((l) => l.type === "minibus").length)}</b> minibüs ve <b>${fmt(s.ranked.filter((l) => l.type === "dolmus").length)}</b> taksi dolmuş hattı var.<small>Hepsi elektrikli olsa ne olurdu?</small>`); }
         } else if (t < A + B) {
           phase = "b";
           const n = Math.max(1, Math.round(1 + ease((t - A) / B) * (N - 1)));

@@ -37,7 +37,7 @@ def main():
             yorumlar[h["no"]] = y
         if i % 20 == 0:
             print(i, "/", len(data["hatlar"]), flush=True)
-    json.dump({"model": "MARS v0.2 (Llama 3.1 8B) + Yeşil Hat LoRA", "not": "Sitenin varsayılan ayarlarındaki sayılarla yazılmıştır.",
+    json.dump({"model": "yapay zekâ destekli araçlar", "not": "Sitenin varsayılan ayarlarındaki sayılarla yazılmıştır.",
                "yorumlar": yorumlar}, open(out, "w", encoding="utf-8"), ensure_ascii=False)
     json.dump(atlanan, open(out.replace(".json", "_atlanan.json").replace("site/data", "tools/llm/sonuc").replace("site\data", "tools\llm\sonuc"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("yazılan:", len(yorumlar), "| atlanan:", len(atlanan), [a["no"] for a in atlanan])

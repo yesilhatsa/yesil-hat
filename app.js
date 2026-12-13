@@ -314,7 +314,7 @@
       ? `<b>Ayarları değiştirdin:</b> bu metin sitenin varsayılan ayarlarına göre yazıldı, yukarıdaki sayılarla uyuşmayabilir.`
       : `Sitenin varsayılan ayarlarına göre yazıldı.`;
     return `<div class="ai"><h3>Yapay zekâ değerlendirmesi</h3><p class="ai-text">${esc(text)}</p>
-      <p class="ai-note${changed ? " changed" : ""}">Bu metni ekibin ince ayar yaptığı bir yapay zekâ modeli yazdı; hatalı olabilir. ${note}</p></div>`;
+      <p class="ai-note${changed ? " changed" : ""}">Bu metin yapay zekâ destekli araçlarla yazıldı; hatalı olabilir. ${note}</p></div>`;
   }
 
   const kiyasQuery = (l) => {
@@ -763,6 +763,8 @@
       state.fleet = { minibus: (data.fleet["Minibüs"] || {}).count, dolmus: (data.fleet["Taksi Dolmuş"] || {}).count };
       state.fleetYear = (data.fleet["Minibüs"] || {}).year;
       document.querySelectorAll(".n-lines").forEach((el) => (el.textContent = state.lines.length));
+      document.querySelectorAll(".n-mb").forEach((el) => (el.textContent = state.lines.filter((l) => l.type === "minibus").length));
+      document.querySelectorAll(".n-td").forEach((el) => (el.textContent = state.lines.filter((l) => l.type === "dolmus").length));
       compute();
       initMap();
       buildControls();
@@ -814,7 +816,7 @@
       }).catch(() => { $("airToggle").closest("label").hidden = true; });
       // Yapay zekâ yorumları: dosya yoksa ya da bozuksa sessizce atlanır.
       fetch("data/yorumlar.json").then((r) => (r.ok ? r.json() : Promise.reject())).then((ai) => {
-        if (ai && ai.yorumlar) { state.ai = ai; renderDetail(); if (ai.model && $("aiSrc")) { $("aiSrc").hidden = false; $("aiModel").textContent = ai.model; } }
+        if (ai && ai.yorumlar) { state.ai = ai; renderDetail(); if ($("aiSrc")) $("aiSrc").hidden = false; }
       }).catch(() => {});
     })
     .catch((err) => { $("list").innerHTML = `<li style="grid-template-columns:1fr">Veri yüklenemedi (${esc(err.message)}).</li>`; });
